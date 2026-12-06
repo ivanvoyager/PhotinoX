@@ -1,4 +1,12 @@
 <Project>
+  <!-- Runtime async (async2) for .NET 11+: runtime-managed async state machines. Opt out: -p:RuntimeAsync=false. -->
+  <PropertyGroup>
+    <RuntimeAsync Condition="'$(RuntimeAsync)' == ''">true</RuntimeAsync>
+    <RuntimeAsyncSupported Condition="'$(RuntimeAsync)' == 'true' and '$(TargetFrameworkVersion)' != ''">$([MSBuild]::VersionGreaterThanOrEquals('$(TargetFrameworkVersion)', '11.0'))</RuntimeAsyncSupported>
+    <Features Condition="'$(RuntimeAsyncSupported)' == 'true' and '$(Features)' != ''">$(Features);runtime-async=on</Features>
+    <Features Condition="'$(RuntimeAsyncSupported)' == 'true' and '$(Features)' == ''">runtime-async=on</Features>
+  </PropertyGroup>
+
   <ItemGroup>
     <CsFiles Include="**\*.*.cs" />
   </ItemGroup>
