@@ -4,6 +4,7 @@
     <Project Path="Samples/CustomSchemes/CustomSchemes.csproj" />
     <Project Path="Samples/DialogsDemo/DialogsDemo.csproj" />
     <Project Path="Samples/HelloWorld/HelloWorld.csproj" />
+    <Project Path="Samples/MenuDemo/MenuDemo.csproj" />
     <Project Path="Samples/NavigationPolicyDemo/NavigationPolicyDemo.csproj" />
     <Project Path="Samples/NotificationDiagnostics/NotificationDiagnostics.csproj" />
     <Project Path="Samples/RuntimeDiagnostics/RuntimeDiagnostics.csproj" />
