@@ -2,6 +2,7 @@
     const hostList = document.getElementById("host-list");
     const photinoxList = document.getElementById("photinox-list");
     const platformList = document.getElementById("platform-list");
+    const dispatchList = document.getElementById("dispatch-list");
 
     const platformNames = {
         0: "Windows",
@@ -50,17 +51,41 @@
     }
 
     function getPlatformRows(info, platformName) {
+        if (platformName === "Windows") {
+            const windows = get(info, "Windows") || {};
+
+            return compactRows([
+                ["WebView2 runtime", get(windows, "WebView2RuntimeVersion")]
+            ]);
+        }
+
         if (platformName === "Linux") {
             const linux = get(info, "Linux") || {};
 
-            return [
+            return compactRows([
                 ["glibc", get(linux, "GlibcVersion")],
                 ["GTK", get(linux, "GtkVersion")],
-                ["WebKitGTK API", get(linux, "WebKitGtkApiTarget")]
-            ].filter(([, value]) => value !== null && value !== undefined && value !== "");
+                ["WebKitGTK API", get(linux, "WebKitGtkApiTarget")],
+                ["WebKitGTK runtime", get(linux, "WebKitGtkRuntimeVersion")]
+            ]);
+        }
+
+        if (platformName === "MacOS") {
+            const macOS = get(info, "MacOS") || {};
+
+            return compactRows([
+                ["WebKit", get(macOS, "WebKitVersion")]
+            ]);
         }
 
         return [];
+    }
+
+    function compactRows(rows) {
+        return rows.filter(([, value]) =>
+            value !== null &&
+            value !== undefined &&
+            value !== "");
     }
 
     function renderRows(container, rows) {
@@ -76,6 +101,41 @@
                 `;
             })
             .join("");
+    }
+
+    function renderDispatchChecks(payload) {
+        const checks = get(payload, "DispatcherChecks") || [];
+
+        if (checks.length === 0) {
+            renderDispatchPending("No checks reported");
+            return;
+        }
+
+        dispatchList.innerHTML = checks.map((check) => {
+            const passed = get(check, "Passed") === true;
+            const name = normalizeValue(get(check, "Name"));
+            const detail = normalizeValue(get(check, "Detail"));
+            const status = passed ? "PASS" : "FAIL";
+            const stateClass = passed ? "dispatch-check--pass" : "dispatch-check--fail";
+
+            return `
+                <li class="dispatch-check ${stateClass}">
+                  <span class="dispatch-status">${status}</span>
+                  <span class="dispatch-name">${escapeHtml(name)}</span>
+                  <span class="dispatch-detail" title="${escapeHtml(detail)}">${escapeHtml(detail)}</span>
+                </li>
+            `;
+        }).join("");
+    }
+
+    function renderDispatchPending(message) {
+        dispatchList.innerHTML = `
+            <li class="dispatch-check dispatch-check--pending">
+              <span class="dispatch-status">...</span>
+              <span class="dispatch-name">${escapeHtml(message)}</span>
+              <span class="dispatch-detail"></span>
+            </li>
+        `;
     }
 
     function renderError(message) {
@@ -94,6 +154,7 @@
         }
 
         const camelName = name.charAt(0).toLowerCase() + name.slice(1);
+
         if (Object.prototype.hasOwnProperty.call(source, camelName)) {
             return source[camelName];
         }
@@ -115,17 +176,24 @@
 
     function escapeHtml(value) {
         return String(value ?? "-")
-            .replaceAll("&", "&amp;")
-            .replaceAll("<", "&lt;")
-            .replaceAll(">", "&gt;")
-            .replaceAll('"', "&quot;")
-            .replaceAll("'", "&#39;");
+            .replaceAll("&", "\u0026amp;")
+            .replaceAll("<", "\u0026lt;")
+            .replaceAll(">", "\u0026gt;")
+            .replaceAll('"', "\u0026quot;")
+            .replaceAll("'", "\u0026#39;");
     }
 
     if (window.external && typeof window.external.receiveMessage === "function") {
         window.external.receiveMessage(function (message) {
             try {
-                render(JSON.parse(message));
+                const payload = JSON.parse(message);
+
+                if (get(payload, "DispatcherChecks")) {
+                    renderDispatchChecks(payload);
+                    return;
+                }
+
+                render(payload);
             } catch (error) {
                 console.error("Invalid runtime info message.", error, message);
                 renderError("Invalid runtime info message.");
@@ -133,5 +201,23 @@
         });
     }
 
+    const runButton = document.getElementById("dispatch-run");
+    const shutdownButton = document.getElementById("dispatch-shutdown");
+
+    if (runButton) {
+        runButton.addEventListener("click", function () {
+            post("dispatchChecks");
+        });
+    }
+
+    if (shutdownButton) {
+        shutdownButton.addEventListener("click", function () {
+            shutdownButton.disabled = true;
+            renderDispatchPending("Closing the window - post-shutdown results go to the console and dispatch-shutdown.log");
+            post("dispatchShutdown");
+        });
+    }
+
     post("getRuntimeInfo");
+    post("dispatchChecks");
 })();

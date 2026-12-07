@@ -70,9 +70,17 @@ h1 {
     border-radius: 20px;
     background: rgba(17, 24, 39, 0.84);
     overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px 34px;
+    align-items: start;
 }
 
-.runtime-section + .runtime-section {
+.card-column {
+    min-width: 0;
+}
+
+.runtime-panel .runtime-section + .runtime-section {
     margin-top: 12px;
 }
 
@@ -123,4 +131,129 @@ dd {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.section-note {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+    .section-note code {
+        color: var(--text);
+        font-size: 12px;
+    }
+
+.legend-pass {
+    color: #4ade80;
+}
+
+.legend-fail {
+    color: #f87171;
+}
+
+.dispatch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+    .dispatch-actions button {
+        padding: 7px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: rgba(96, 165, 250, 0.12);
+        color: var(--text);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .dispatch-actions button:hover {
+            background: rgba(96, 165, 250, 0.24);
+        }
+
+        .dispatch-actions button:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+.dispatch-checks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 2px;
+}
+
+.dispatch-check {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 2px 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+    .dispatch-check:last-child {
+        border-bottom: 0;
+    }
+
+.dispatch-status {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+.dispatch-name {
+    min-width: 0;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dispatch-detail {
+    grid-column: 2;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dispatch-check--pass .dispatch-status {
+    color: #4ade80;
+}
+
+.dispatch-check--fail .dispatch-status {
+    color: #f87171;
+}
+
+.dispatch-check--fail .dispatch-name {
+    color: #fca5a5;
+}
+
+.dispatch-check--pending .dispatch-status {
+    color: var(--muted);
+}
+
+.dispatch-check--fail {
+    background: rgba(248, 113, 113, 0.08);
+}
+
+@media (max-width: 880px) {
+    .card {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .dispatcher-panel .runtime-section {
+        margin-top: 0;
+    }
 }

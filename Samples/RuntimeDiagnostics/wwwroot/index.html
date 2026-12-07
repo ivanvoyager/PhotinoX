@@ -15,35 +15,60 @@
     </header>
 
     <section class="card" aria-label="Runtime diagnostics">
-      <section class="runtime-section">
-        <h2>Environment</h2>
-        <dl id="host-list">
-          <div>
-            <dt>Status</dt>
-            <dd>Loading...</dd>
-          </div>
-        </dl>
-      </section>
+      <div class="card-column runtime-panel">
+        <section class="runtime-section">
+          <h2>Environment</h2>
+          <dl id="host-list">
+            <div>
+              <dt>Status</dt>
+              <dd>Loading...</dd>
+            </div>
+          </dl>
+        </section>
 
-      <section class="runtime-section">
-        <h2>PhotinoX</h2>
-        <dl id="photinox-list">
-          <div>
-            <dt>Status</dt>
-            <dd>Loading...</dd>
-          </div>
-        </dl>
-      </section>
+        <section class="runtime-section">
+          <h2>PhotinoX</h2>
+          <dl id="photinox-list">
+            <div>
+              <dt>Status</dt>
+              <dd>Loading...</dd>
+            </div>
+          </dl>
+        </section>
 
-      <section class="runtime-section platform-section">
-        <h2>Platform Runtime</h2>
-        <dl id="platform-list">
-          <div>
-            <dt>Status</dt>
-            <dd>Loading...</dd>
+        <section class="runtime-section platform-section">
+          <h2>Platform Runtime</h2>
+          <dl id="platform-list">
+            <div>
+              <dt>Status</dt>
+              <dd>Loading...</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <div class="card-column dispatcher-panel">
+        <section class="runtime-section">
+          <h2>Dispatcher</h2>
+          <p class="section-note">
+            Contract checks for <code>Invoke</code>, <code>TryInvoke</code> and <code>BeginInvoke</code>:
+            callbacks must run on the dispatcher thread, <code>Invoke</code> must wait for completion,
+            nested calls must not deadlock, and shutdown must cancel pending calls instead of hanging.
+            <strong class="legend-pass">Green</strong> = behaviour as expected, <strong class="legend-fail">red</strong> = regression.
+          </p>
+          <div class="dispatch-actions">
+            <button id="dispatch-run" type="button">Run checks</button>
+            <button id="dispatch-shutdown" type="button" title="Closes the window, then verifies that pending dispatcher calls are cancelled instead of hanging. Use a release build: debug builds assert on a failed synchronous invoke.">Check shutdown cancellation</button>
           </div>
-        </dl>
-      </section>
+          <ul class="dispatch-checks" id="dispatch-list">
+            <li class="dispatch-check dispatch-check--pending">
+              <span class="dispatch-status">...</span>
+              <span class="dispatch-name">Running checks...</span>
+              <span class="dispatch-detail"></span>
+            </li>
+          </ul>
+        </section>
+      </div>
     </section>
   </main>
 
