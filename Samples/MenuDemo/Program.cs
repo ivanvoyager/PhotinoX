@@ -4,8 +4,10 @@ namespace MenuDemo;
 
 // Native menu demo.
 //
-// Default scenario: the window is created and SHOWN before the application exists.
-// Run with "--app-first" to create the application first and compare.
+// Default scenario: the window is created and SHOWN manually before the application
+// exists, then application.Run(window) starts the app.
+// With "--app-first" the application is created first and the window is shown by
+// application.Run(window) — the natural order for a real app.
 //
 // On macOS watch the console for "PhotinoX:menu:" lines coming from the native
 // layer (menu creation timing, whether NSApp existed) and check the menu bar:
@@ -81,10 +83,7 @@ internal static class Program
             {
                 application = new PhotinoApplication();
                 Console.WriteLine("[menu-demo] 2. PhotinoApplication created");
-
-                Console.WriteLine("[menu-demo] 3. calling window.Show()");
-                window.Show();
-                Console.WriteLine($"[menu-demo] 4. window.Show() returned; IsInitialized = {window.IsInitialized}");
+                Console.WriteLine("[menu-demo] 3. the window is shown by application.Run(window), not by Show()");
             }
             else
             {
