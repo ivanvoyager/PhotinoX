@@ -19,14 +19,16 @@ internal static class Program
     {
         var applicationFirst = args.Any(argument => string.Equals(argument, "--app-first", StringComparison.OrdinalIgnoreCase));
 
-        Console.WriteLine($"[menu-demo] scenario: {(applicationFirst ? "application first" : "window first")}");
+        var scenarioName = applicationFirst ? "application first" : "window first";
+
+        Console.WriteLine($"[menu-demo] scenario: {scenarioName}");
 
         PhotinoApplication? application = null;
 
         var window = new PhotinoWindow();
 
         window
-            .SetTitle("PhotinoX Menu demo")
+            .SetTitle($"PhotinoX Menu demo — {scenarioName}")
             .SetSize(820, 560)
             .Center()
             .LoadString("""
