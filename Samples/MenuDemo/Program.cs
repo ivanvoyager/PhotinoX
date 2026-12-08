@@ -1,0 +1,127 @@
+using Photino.NET;
+
+namespace MenuDemo;
+
+// Native menu demo.
+//
+// Default scenario: the window is created and SHOWN manually before the application
+// exists, then application.Run(window) starts the app.
+// With "--app-first" the application is created first and the window is shown by
+// application.Run(window) — the natural order for a real app.
+//
+// On macOS watch the console for "PhotinoX:menu:" lines coming from the native
+// layer (menu creation timing, whether NSApp existed) and check the menu bar:
+// Edit (Cut/Copy/Paste/Select All), Window, Quit "PhotinoX Menu demo".
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        var applicationFirst = args.Any(argument => string.Equals(argument, "--app-first", StringComparison.OrdinalIgnoreCase));
+
+        var scenarioName = applicationFirst ? "application first" : "window first";
+
+        Console.WriteLine($"[menu-demo] scenario: {scenarioName}");
+
+        PhotinoApplication? application = null;
+
+        var window = new PhotinoWindow();
+
+        window
+            .SetTitle($"PhotinoX Menu demo — {scenarioName}")
+            .SetSize(820, 560)
+            .Center()
+            .LoadString("""
+            <!DOCTYPE html>
+            <html>
+                <head>
+                    <meta charset="utf-8">
+                    <title>PhotinoX Menu demo</title>
+                    <style>
+                        body { font-family: system-ui, sans-serif; margin: 24px; line-height: 1.5; }
+                        h1 { margin-top: 0; }
+                        input, textarea, button { font: inherit; padding: 6px 8px; }
+                        textarea { width: 100%; height: 120px; box-sizing: border-box; }
+                        ul { padding-left: 20px; }
+                        code { background: #f2f2f2; padding: 1px 4px; border-radius: 3px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>PhotinoX native menu demo</h1>
+                    <p>What to check:</p>
+                    <ul>
+                        <li>macOS: the menu bar has <b>App</b> (About, Hide, Hide Others, Show All, Quit), <b>Edit</b> (Undo/Redo, Cut/Copy/Paste/Delete, Select All) and <b>Window</b> (Minimize, Zoom, Close, Bring All to Front).</li>
+                        <li>Copy/paste between the input below and another app works with Cmd+C / Cmd+V.</li>
+                        <li>The name from <code>SetName("PhotinoX Menu demo")</code> appears in the About/Hide/Quit items and in the About panel, while the menu bar keeps the system name.</li>
+                    </ul>
+                    <p><label>Copy me: <input id="source" value="PhotinoX menu demo text"></label></p>
+                    <p><label>Paste here: <input id="target"></label></p>
+                    <p><textarea id="notes" placeholder="Paste here with Cmd+V / Ctrl+V"></textarea></p>
+                    <p><button id="send">Send message to .NET</button></p>
+                    <script>
+                        document.getElementById("send").addEventListener("click", () => {
+                            window.external.sendMessage("menu-demo ping");
+                        });
+                    </script>
+                </body>
+            </html>
+            """)
+            .RegisterCreatedHandler((_, _) =>
+            {
+                Console.WriteLine($"[menu-demo] window created; window.IsInitialized = {window.IsInitialized}; application = {(application is null ? "null" : "set")}");
+            })
+            .RegisterWebMessageReceivedHandler((_, eventArgs) =>
+            {
+                Console.WriteLine($"[menu-demo] web message: {eventArgs.Message}");
+            })
+            .RegisterClosedHandler((_, _) =>
+            {
+                Console.WriteLine("[menu-demo] window closed");
+            });
+
+        try
+        {
+            if (applicationFirst)
+            {
+                application = new PhotinoApplication();
+                Console.WriteLine("[menu-demo] 2. PhotinoApplication created");
+                Console.WriteLine("[menu-demo] 3. the window is shown by application.Run(window), not by Show()");
+            }
+            else
+            {
+                Console.WriteLine("[menu-demo] 2. calling window.Show() (no PhotinoApplication yet)");
+                window.Show();
+                Console.WriteLine($"[menu-demo] 3. window.Show() returned; IsInitialized = {window.IsInitialized}");
+
+                // Showing a window touches PhotinoApplication.Current, so the
+                // application is created as a side effect of window creation.
+                // A second explicit instance is not allowed.
+                application = PhotinoApplication.Current;
+                Console.WriteLine("[menu-demo] 4. PhotinoApplication.Current reused (auto-created while showing the window)");
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine("[menu-demo] failed to create window/application:");
+            Console.WriteLine(exception);
+            return 1;
+        }
+
+        application
+            .SetName("PhotinoX Menu demo")
+            .SetShutdownMode(PhotinoShutdownMode.OnMainWindowClose)
+            .SetNotificationsEnabled(false)
+            .RegisterStartupHandler((_, _) =>
+            {
+                Console.WriteLine($"[menu-demo] 5. startup, application.Windows.Count = {application.Windows.Count}");
+            })
+            .RegisterExitHandler((_, eventArgs) =>
+            {
+                Console.WriteLine($"[menu-demo] 6. exit, code = {eventArgs.ApplicationExitCode}");
+            });
+
+        Console.WriteLine("[menu-demo] calling application.Run(window)");
+
+        return application.Run(window);
+    }
+}
