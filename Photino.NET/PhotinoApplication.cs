@@ -378,11 +378,12 @@ public sealed partial class PhotinoApplication
     {
         Debug.Assert(Dispatcher.CheckAccess(), "OnWindowClosed must be called on the application dispatcher thread.");
 
-        // Before the application loop starts the native collection callback is not installed
-        // yet (Run does it), so no removal notification arrives and the snapshot still holds the
-        // window: reconcile it here. While the loop runs the notification has already removed it,
-        // and the assert below stays a real check instead of a tautology.
-        if (!IsRunning)
+        // The managed snapshot owns an entry only while the native layer has not reported the
+        // window as registered: that is the case for windows created before the application loop
+        // starts, because Run installs the collection callback. Once the native add notification
+        // was delivered, the matching remove notification keeps the snapshot in sync and the
+        // assert below stays a real check instead of a tautology.
+        if (!window.RegisteredNatively)
             Windows.Remove(window);
 
         Debug.Assert(!Windows.Contains(window), "Window closed that is not tracked by the application.");

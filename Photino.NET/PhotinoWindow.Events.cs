@@ -35,6 +35,7 @@ partial class PhotinoWindow
     {
         Debug.Assert(instance != IntPtr.Zero, "Instance pointer is zero.");
         _nativeInstance = instance;
+        RegisteredNatively = registered;
 
         try
         {

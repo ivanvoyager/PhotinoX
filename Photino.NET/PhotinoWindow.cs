@@ -124,6 +124,16 @@ public partial class PhotinoWindow
     public bool IsInitialized => _nativeInstance != IntPtr.Zero;
 
     /// <summary>
+    /// Gets a value indicating whether the native layer reported the window as registered.
+    /// </summary>
+    /// <remarks>
+    /// <see langword="false"/> when the window was created before the application loop started:
+    /// the native collection callback is installed by <see cref="PhotinoApplication.Run"/>, so no
+    /// add/remove notifications are delivered and the managed snapshot owns the entry.
+    /// </remarks>
+    internal bool RegisteredNatively { get; private set; }
+
+    /// <summary>
     /// Gets a value indicating whether the window has already been closed.
     /// </summary>
     public bool IsClosed { get; private set; }
