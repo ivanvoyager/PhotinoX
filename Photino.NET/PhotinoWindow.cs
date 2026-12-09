@@ -1094,6 +1094,16 @@ public partial class PhotinoWindow
         try
         {
             var nativeInstance = Photino_ctor(ref _startupParameters);
+
+            // The window may be closed from a Created handler, while the native constructor is
+            // still running: OnClosed has already zeroed the instance and released the callback
+            // handle, so the pointer returned by the constructor must not be adopted.
+            if (IsClosed)
+            {
+                Debug.Assert(_nativeInstance == IntPtr.Zero, "A closed window must not keep a native instance.");
+                return;
+            }
+
             Debug.Assert(_nativeInstance == nativeInstance);
             _nativeInstance = nativeInstance;
             if (_nativeInstance == IntPtr.Zero)

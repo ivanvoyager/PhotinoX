@@ -323,6 +323,13 @@ public sealed partial class PhotinoApplication
                 Volatile.Write(ref _mainWindow, previousMainWindow);
                 throw;
             }
+
+            // The main window may be closed while it is being created (for example from a Created
+            // handler). The implicit shutdown then happens before the native loop exists, so the
+            // loop is not started when the shutdown mode says there is nothing to run; with
+            // OnExplicitShutdown the application is expected to keep running without windows.
+            if (mainWindow.IsClosed && !ShouldStartMainLoop())
+                return 0;
         }
 
         var handle = GCHandle.Alloc(this);
@@ -339,6 +346,22 @@ public sealed partial class PhotinoApplication
             Volatile.Write(ref _mainWindow, null);
         }
     }
+
+    /// <summary>
+    /// Determines whether the event loop should be started when the main window was closed
+    /// while it was being created, according to <see cref="ShutdownMode"/>.
+    /// </summary>
+    private bool ShouldStartMainLoop() => ShutdownMode switch
+    {
+        // The application is expected to keep running without windows until Shutdown() is called.
+        PhotinoShutdownMode.OnExplicitShutdown => true,
+
+        // The main window is gone: the implicit shutdown applies regardless of other windows.
+        PhotinoShutdownMode.OnMainWindowClose => false,
+
+        // Run only when another window is still open.
+        _ => Windows.Count > 0,
+    };
 
     /// <summary>
     /// Requests application shutdown.
