@@ -51,6 +51,28 @@ public sealed class PhotinoWindowCollection(PhotinoApplication app) : IReadOnlyL
         OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, window));
     }
 
+    /// <summary>
+    /// Removes the window from the snapshot when it is still there and raises the event.
+    /// </summary>
+    /// <remarks>
+    /// Used when the native side closes a window before the application loop starts: the
+    /// native collection callback is installed by <see cref="PhotinoApplication.Run"/>, so no
+    /// notification arrives and the snapshot would otherwise keep a closed window.
+    /// </remarks>
+    internal bool Remove(PhotinoWindow window)
+    {
+        bool removed;
+        lock (_snapshot)
+        {
+            removed = _snapshot.Remove(window);
+        }
+
+        if (removed)
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, window));
+
+        return removed;
+    }
+
     internal void OnCollectionChanged(NotifyCollectionChangedAction action, IntPtr newItems, int newItemsCount, IntPtr oldItems, int oldItemsCount)
     {
         try

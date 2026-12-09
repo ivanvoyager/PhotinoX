@@ -124,6 +124,16 @@ public partial class PhotinoWindow
     public bool IsInitialized => _nativeInstance != IntPtr.Zero;
 
     /// <summary>
+    /// Gets a value indicating whether the native layer reported the window as registered.
+    /// </summary>
+    /// <remarks>
+    /// <see langword="false"/> when the window was created before the application loop started:
+    /// the native collection callback is installed by <see cref="PhotinoApplication.Run"/>, so no
+    /// add/remove notifications are delivered and the managed snapshot owns the entry.
+    /// </remarks>
+    internal bool RegisteredNatively { get; private set; }
+
+    /// <summary>
     /// Gets a value indicating whether the window has already been closed.
     /// </summary>
     public bool IsClosed { get; private set; }
@@ -1084,6 +1094,16 @@ public partial class PhotinoWindow
         try
         {
             var nativeInstance = Photino_ctor(ref _startupParameters);
+
+            // The window may be closed from a Created handler, while the native constructor is
+            // still running: OnClosed has already zeroed the instance and released the callback
+            // handle, so the pointer returned by the constructor must not be adopted.
+            if (IsClosed)
+            {
+                Debug.Assert(_nativeInstance == IntPtr.Zero, "A closed window must not keep a native instance.");
+                return;
+            }
+
             Debug.Assert(_nativeInstance == nativeInstance);
             _nativeInstance = nativeInstance;
             if (_nativeInstance == IntPtr.Zero)

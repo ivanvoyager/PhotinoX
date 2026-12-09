@@ -134,7 +134,6 @@ public sealed partial class PhotinoDispatcher
         }
 
         bool success = InvokeNative(callback);
-        Debug.Assert(success);
 
         if (!success)
             throw CreateFailedException();
@@ -198,8 +197,6 @@ public sealed partial class PhotinoDispatcher
             var state = (InvokeActionState<TState>)value!;
             state.Callback(state.State);
         }, invokeState);
-
-        Debug.Assert(success);
 
         if (!success)
             throw CreateFailedException();
@@ -270,8 +267,6 @@ public sealed partial class PhotinoDispatcher
             var state = (InvokeFuncState<TResult>)value!;
             state.Result = state.Callback();
         }, state);
-
-        Debug.Assert(success);
 
         if (!success)
             throw CreateFailedException();
@@ -351,8 +346,6 @@ public sealed partial class PhotinoDispatcher
             state.Result = state.Callback(state.State);
         }, invokeState);
 
-        Debug.Assert(success);
-
         if (!success)
             throw CreateFailedException();
 
@@ -426,7 +419,6 @@ public sealed partial class PhotinoDispatcher
         }
 
         bool success = InvokeNative(callback, state);
-        Debug.Assert(success);
 
         if (!success)
             throw CreateFailedException();
