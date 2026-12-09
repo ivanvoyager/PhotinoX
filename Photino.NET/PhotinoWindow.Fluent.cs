@@ -369,21 +369,19 @@ partial class PhotinoWindow
 
         ThrowIfClosed();
 
-        Rectangle? workArea = null;
-
         // If the window is outside the work area,
         // recalculate the position and continue.
         // When window isn't initialized yet, cannot determine screen size.
         if (allowOutsideWorkArea == false && _nativeInstance != IntPtr.Zero)
         {
             var size = Size;
-            workArea = MainMonitor.WorkArea;
+            var workArea = MainMonitor.WorkArea;
 
             int horizontalWindowEdge = location.X + size.Width;
             int verticalWindowEdge = location.Y + size.Height;
 
-            int horizontalWorkAreaEdge = workArea.Value.Width;
-            int verticalWorkAreaEdge = workArea.Value.Height;
+            int horizontalWorkAreaEdge = workArea.Width;
+            int verticalWorkAreaEdge = workArea.Height;
 
             bool isOutsideHorizontalWorkArea = horizontalWindowEdge > horizontalWorkAreaEdge;
             bool isOutsideVerticalWorkArea = verticalWindowEdge > verticalWorkAreaEdge;
@@ -394,16 +392,8 @@ partial class PhotinoWindow
             );
         }
 
-        // Convert top-based Y coordinates for older macOS/AppKit positioning behavior.
-        if (_nativeInstance != IntPtr.Zero && Platform.IsMacOS && Platform.MacOS.IsPreSonoma)
-        {
-            workArea ??= MainMonitor.WorkArea;
-
-            location.Y = location.Y >= 0
-                ? location.Y - workArea.Value.Height
-                : location.Y;
-        }
-
+        // Top-based Y is converted to AppKit coordinates once, in the native layer:
+        // Photino::SetPosition() in Photino.Mac.Window.mm.
         Location = location;
 
         return this;
