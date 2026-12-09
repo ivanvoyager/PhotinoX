@@ -24,6 +24,13 @@ partial class PhotinoWindow
     /// <summary>
     /// Occurs after the native window has been created.
     /// </summary>
+    /// <remarks>
+    /// The handler runs while the window is still being constructed and before the application
+    /// message loop starts. The window can be closed here synchronously on this thread; dispatching
+    /// is not available yet, so <see cref="PhotinoDispatcher.BeginInvoke"/> returns
+    /// <see langword="false"/> and <see cref="PhotinoDispatcher.Invoke"/> throws
+    /// <see cref="InvalidOperationException"/> until <see cref="PhotinoApplication.Run"/> starts the loop.
+    /// </remarks>
     public event EventHandler? Created;
 
     /// <summary>
