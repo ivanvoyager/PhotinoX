@@ -377,11 +377,23 @@ public sealed partial class PhotinoApplication
     internal void OnWindowClosed(PhotinoWindow window)
     {
         Debug.Assert(Dispatcher.CheckAccess(), "OnWindowClosed must be called on the application dispatcher thread.");
+
+        // Before the application loop starts the native collection callback is not installed
+        // yet (Run does it), so no removal notification arrives and the snapshot still holds the
+        // window: reconcile it here. While the loop runs the notification has already removed it,
+        // and the assert below stays a real check instead of a tautology.
+        if (!IsRunning)
+            Windows.Remove(window);
+
         Debug.Assert(!Windows.Contains(window), "Window closed that is not tracked by the application.");
 
         bool isMainWindow = ReferenceEquals(window, Volatile.Read(ref _mainWindow));
         if (isMainWindow)
             Volatile.Write(ref _mainWindow, null);
+
+        // Nothing to shut down when the loop never started.
+        if (!IsRunning)
+            return;
 
         if (ShutdownMode == PhotinoShutdownMode.OnExplicitShutdown)
             return;
