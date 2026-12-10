@@ -451,4 +451,32 @@ partial class PhotinoWindow
         InitialContentLoaded += handler;
         return this;
     }
+
+    /// <summary>
+    /// Registers user-defined handler methods to receive a callback when the backend failed to
+    /// attach the WebView to a window that already exists.
+    /// </summary>
+    /// <returns>
+    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    /// </returns>
+    /// <remarks>
+    /// The window stays open and shows no content. The failure code is in the event arguments and
+    /// stays readable through <see cref="WebViewAttachErrorCode"/> after the window is closed.
+    /// Currently only the Windows backend raises this event; <see cref="WebViewAttachFailed"/> has
+    /// the reason.
+    /// </remarks>
+    /// <param name="handler">The handler to register.</param>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the window has already been closed.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="handler"/> is <see langword="null"/>.
+    /// </exception>
+    public PhotinoWindow RegisterWebViewAttachFailedHandler(EventHandler<WebViewAttachFailedEventArgs> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ThrowIfClosed();
+        WebViewAttachFailed += handler;
+        return this;
+    }
 }

@@ -686,6 +686,22 @@ partial class PhotinoWindow
     }
 
     /// <summary>
+    /// First failure of the web view attach sequence: 0 while everything is fine, otherwise the
+    /// error reported by the backend. Always 0 on platforms whose backend does not report attach
+    /// failures. Cancellation caused by closing the window is not reported.
+    /// </summary>
+    public int WebViewAttachErrorCode
+    {
+        get
+        {
+            if (_nativeInstance == IntPtr.Zero)
+                return _webViewAttachErrorCode;
+
+            return Dispatcher.Invoke(static nativeInstance => Photino_GetWebViewAttachErrorCode(nativeInstance), _nativeInstance);
+        }
+    }
+
+    /// <summary>
     /// Sends a message to the native browser control's JavaScript context.
     /// </summary>
     /// <remarks>

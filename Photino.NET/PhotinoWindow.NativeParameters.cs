@@ -25,8 +25,13 @@ internal struct PhotinoNativeCallbackParameters
     [MarshalAs(UnmanagedType.FunctionPtr)] internal NewWindowRequestedCallback NewWindowRequestedHandler;   //#16
     [MarshalAs(UnmanagedType.FunctionPtr)] internal ContentLoadingCallback ContentLoadingHandler;           //#17
     [MarshalAs(UnmanagedType.FunctionPtr)] internal ContentLoadedCallback ContentLoadedHandler;             //#18
+    /// <summary>
+    /// WINDOWS: Called when the WebView2 attach sequence failed after the window already existed.
+    /// The window will never have content; the argument is the HRESULT of the first failure.
+    /// </summary>
+    [MarshalAs(UnmanagedType.FunctionPtr)] internal WebViewAttachFailedCallback? WebViewAttachFailedHandler;//#19
 
-    internal IntPtr CallbackState;                                                                          //#19
+    internal IntPtr CallbackState;                                                                          //#20
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -234,17 +239,17 @@ internal struct PhotinoWindowNativeParameters
     static PhotinoWindowNativeParameters()
     {
         if (Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Callbacks)).ToInt32() != 16 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Window)).ToInt32() != 168 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(LinuxChromeless)).ToInt32() != 192 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Geometry)).ToInt32() != 212 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Browser)).ToInt32() != 256 ||
-            Marshal.SizeOf<PhotinoWindowNativeParameters>() != 448)
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Window)).ToInt32() != 176 ||
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(LinuxChromeless)).ToInt32() != 200 ||
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Geometry)).ToInt32() != 220 ||
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Browser)).ToInt32() != 264 ||
+            Marshal.SizeOf<PhotinoWindowNativeParameters>() != 456)
         {
             throw new TypeLoadException($"{typeof(PhotinoWindowNativeParameters).FullName} has an invalid native layout.");
         }
     }
 
-    internal const int NativeAbiVersion = 9;
+    internal const int NativeAbiVersion = 10;
     internal const int MaxCustomSchemeNames = 16;
 
     /// <summary>Set when GetParamErrors() is called, prior to initializing the native window. It is a check to make sure the struct matches what C++ is expecting.</summary>

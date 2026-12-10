@@ -176,4 +176,14 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.I1)]
     internal static partial bool Photino_EnsureWebView2RuntimeAvailable();
+
+    // WebView2 attach diagnostics
+
+    /// <summary>
+    /// First failure of the WebView2 attach sequence: 0 while everything is fine, otherwise the
+    /// HRESULT. Other platforms have no WebView2 attach, so they always report 0.
+    /// </summary>
+    [LibraryImport(DLL_NAME)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int Photino_GetWebViewAttachErrorCode(IntPtr instance);
 }

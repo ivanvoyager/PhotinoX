@@ -47,7 +47,8 @@ public partial class PhotinoWindow
             NavigationStartingHandler = static (uri, state) => GetWindowFromHandle(state).OnNavigationStarting(uri),                    //#15
             NewWindowRequestedHandler = static (uri, state) => GetWindowFromHandle(state).OnNewWindowRequested(uri),                    //#16
             ContentLoadingHandler = static (uri, state) => GetWindowFromHandle(state).OnContentLoading(uri),                            //#17
-            ContentLoadedHandler = static (uri, state) => GetWindowFromHandle(state).OnContentLoaded(uri)                               //#18
+            ContentLoadedHandler = static (uri, state) => GetWindowFromHandle(state).OnContentLoaded(uri),                              //#18
+            WebViewAttachFailedHandler = static (errorCode, state) => GetWindowFromHandle(state).OnWebViewAttachFailed(errorCode)       //#19
         },
 
         LinuxChromeless = new()
@@ -101,6 +102,7 @@ public partial class PhotinoWindow
     private IntPtr _nativeInstance;
     private bool _isCreating;
     private bool _suppressClosing;
+    private int _webViewAttachErrorCode;
 
     private string? _title = DefaultTitle;
 
@@ -1101,6 +1103,7 @@ public partial class PhotinoWindow
             if (IsClosed)
             {
                 Debug.Assert(_nativeInstance == IntPtr.Zero, "A closed window must not keep a native instance.");
+                Debug.Assert(_startupParameters.Callbacks.CallbackState == IntPtr.Zero, "A closed window must not keep the callback handle.");
                 return;
             }
 

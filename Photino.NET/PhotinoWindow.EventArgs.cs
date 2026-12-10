@@ -109,3 +109,12 @@ public readonly record struct ContentLoadingEventArgs(Uri Uri);
 /// The URI of the top-level WebView content that finished loading.
 /// </param>
 public readonly record struct ContentLoadedEventArgs(Uri Uri);
+
+/// <summary>
+/// Provides data for the <see cref="PhotinoWindow.WebViewAttachFailed"/> event.
+/// </summary>
+/// <param name="ErrorCode">
+/// The failure code reported by the backend; an HRESULT on Windows. Pass it to
+/// <code>Marshal.GetExceptionForHR(int)</code> when a readable message is needed.
+/// </param>
+public readonly record struct WebViewAttachFailedEventArgs(int ErrorCode);

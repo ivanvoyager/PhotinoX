@@ -472,6 +472,31 @@ partial class PhotinoWindow
         InvokeNativeEvent(ContentLoaded, args);
     }
 
+    /// <summary>
+    /// Raised when the backend failed to attach its web view after the window already existed, so
+    /// the window will never have content. The window stays open and the application decides what
+    /// to do about it.
+    /// </summary>
+    /// <remarks>
+    /// Currently only the Windows backend reports this: its attach is asynchronous, so the event may
+    /// fire after <see cref="Show()"/> and there is no content event that would follow a failure.
+    /// The macOS and Linux backends create the web view synchronously and abort the process when
+    /// that fails, so there is nothing left for them to report here yet.
+    /// </remarks>
+    public event EventHandler<WebViewAttachFailedEventArgs>? WebViewAttachFailed;
+
+    /// <summary>
+    /// Records the attach failure and invokes registered handlers.
+    /// </summary>
+    /// <param name="errorCode">The failure code reported by the backend.</param>
+    internal void OnWebViewAttachFailed(int errorCode)
+    {
+        // Survives the native window: the property reports this value once the getter cannot be asked.
+        _webViewAttachErrorCode = errorCode;
+
+        InvokeNativeEvent(WebViewAttachFailed, new WebViewAttachFailedEventArgs(errorCode));
+    }
+
     private void InvokeNativeEvent<TEventArgs>(EventHandler<TEventArgs>? handler, TEventArgs args, [CallerMemberName] string? caller = null)
     {
         if (handler is null)
