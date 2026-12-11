@@ -313,7 +313,12 @@ public sealed partial class PhotinoApplication
         if (mainWindow is not null)
         {
             var previousMainWindow = MainWindow;
-            MainWindow = mainWindow;
+
+            // Startup bookkeeping, not a public mutation: the dispatcher thread is verified above,
+            // and a shutdown in progress can only be the previous run's leftover state, which the
+            // native run resets. The public setter's checks do not apply here.
+            Volatile.Write(ref _mainWindow, mainWindow);
+
             try
             {
                 mainWindow.Show();
@@ -379,7 +384,6 @@ public sealed partial class PhotinoApplication
     /// </remarks>
     public void Shutdown(int exitCode = 0, bool force = false)
     {
-        _ = this;
         PhotinoApplication_Shutdown(exitCode, force ? (byte)1 : (byte)0);
     }
 
