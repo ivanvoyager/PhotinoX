@@ -23,10 +23,10 @@ partial class PhotinoApplication
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ThrowIfShuttingDown()
+    private void ThrowIfShuttingDown([CallerMemberName] string? memberName = null)
     {
         if (IsShuttingDown)
-            ThrowApplicationShuttingDown();
+            ThrowApplicationShuttingDown(memberName);
     }
 
     [DoesNotReturn]
@@ -73,9 +73,9 @@ partial class PhotinoApplication
 
     [DoesNotReturn]
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void ThrowApplicationShuttingDown()
+    private static void ThrowApplicationShuttingDown(string? memberName)
     {
-        throw new InvalidOperationException("Cannot change ShutdownMode while the application is shutting down.");
+        throw new InvalidOperationException($"Cannot change {memberName} while the application is shutting down.");
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
