@@ -122,48 +122,58 @@ partial class PhotinoApplication
         if (!IsRunning || IsShuttingDown)
             ThrowApplicationNotRunning();
 
-        if (!NotificationsEnabled)
-            return 0;
+        return Dispatcher.Invoke(
+            static request =>
+            {
+                // Checked before anything is allocated, so a disabled notification costs nothing.
+                PhotinoApplication_GetNotificationsEnabled(out byte enabled);
+                if (enabled == 0)
+                    return 0;
 
-        int notificationId = NewNotificationId;
-        var callbackState = state is not null ? GCHandle.ToIntPtr(GCHandle.Alloc(state)) : IntPtr.Zero;
+                int notificationId = NewNotificationId;
+                var callbackState = request.State is not null ? GCHandle.ToIntPtr(GCHandle.Alloc(request.State)) : IntPtr.Zero;
 
-        var showParams = new PhotinoNotificationShowNativeParameters
-        {
-            Size = Marshal.SizeOf<PhotinoNotificationShowNativeParameters>(),
-            AbiVersion = PhotinoNotificationShowNativeParameters.NativeAbiVersion,
-            NotificationId = notificationId,
-            Title = title,
-            Body = body,
-            IconPath = string.IsNullOrWhiteSpace(iconPath) ? IconPath : iconPath,
-            CallbackState = callbackState
-        };
+                var showParams = new PhotinoNotificationShowNativeParameters
+                {
+                    Size = Marshal.SizeOf<PhotinoNotificationShowNativeParameters>(),
+                    AbiVersion = PhotinoNotificationShowNativeParameters.NativeAbiVersion,
+                    NotificationId = notificationId,
+                    Title = request.Title,
+                    Body = request.Body,
+                    IconPath = string.IsNullOrWhiteSpace(request.IconPath) ? request.Application.IconPath : request.IconPath,
+                    CallbackState = callbackState
+                };
 
-        if (callbackState != IntPtr.Zero && !_notificationStates.TryAdd(notificationId, callbackState))
-        {
-            GCHandle.FromIntPtr(callbackState).Free();
-            return -1;
-        }
+                if (callbackState != IntPtr.Zero && !request.Application._notificationStates.TryAdd(notificationId, callbackState))
+                {
+                    GCHandle.FromIntPtr(callbackState).Free();
+                    return -1;
+                }
 
-        int result;
-        try
-        {
-            result = Dispatcher.Invoke(static parameters => PhotinoApplication_ShowNotification(ref parameters), showParams);
-        }
-        catch (Exception)
-        {
-            if (callbackState != IntPtr.Zero)
-                FreeNotificationState(notificationId, callbackState);
-            throw;
-        }
+                int result;
+                try
+                {
+                    result = PhotinoApplication_ShowNotification(ref showParams);
+                }
+                catch (Exception)
+                {
+                    if (callbackState != IntPtr.Zero)
+                        request.Application.FreeNotificationState(notificationId, callbackState);
+                    throw;
+                }
 
-        if (result <= 0 && callbackState != IntPtr.Zero)
-        {
-            FreeNotificationState(notificationId, callbackState);
-        }
+                if (result <= 0 && callbackState != IntPtr.Zero)
+                {
+                    request.Application.FreeNotificationState(notificationId, callbackState);
+                }
 
-        return result;
+                return result;
+            },
+            new ShowNotificationRequest(this, title, body, iconPath, state));
     }
+
+    private readonly record struct ShowNotificationRequest(
+        PhotinoApplication Application, string Title, string Body, string? IconPath, object? State);
 
     private void FreeNotificationState(int notificationId, IntPtr expectedState)
     {
