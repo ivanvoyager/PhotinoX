@@ -192,11 +192,7 @@ public sealed partial class PhotinoDispatcher
 
         var invokeState = new InvokeActionState<TState>(callback, state);
 
-        bool success = InvokeNative(static value =>
-        {
-            var state = (InvokeActionState<TState>)value!;
-            state.Callback(state.State);
-        }, invokeState);
+        bool success = InvokeNative(static value => ((InvokeActionState<TState>)value!).Execute(), invokeState);
 
         if (!success)
             throw CreateFailedException();
@@ -229,11 +225,7 @@ public sealed partial class PhotinoDispatcher
 
         var invokeState = new InvokeActionState<TState>(callback, state);
 
-        bool success = InvokeNative(static value =>
-        {
-            var state = (InvokeActionState<TState>)value!;
-            state.Callback(state.State);
-        }, invokeState);
+        bool success = InvokeNative(static value => ((InvokeActionState<TState>)value!).Execute(), invokeState);
 
         return success;
     }
@@ -262,11 +254,7 @@ public sealed partial class PhotinoDispatcher
 
         var state = new InvokeFuncState<TResult>(callback: callback);
 
-        bool success = InvokeNative(static value =>
-        {
-            var state = (InvokeFuncState<TResult>)value!;
-            state.Result = state.Callback();
-        }, state);
+        bool success = InvokeNative(static value => ((InvokeFuncState<TResult>)value!).Execute(), state);
 
         if (!success)
             throw CreateFailedException();
@@ -303,11 +291,7 @@ public sealed partial class PhotinoDispatcher
 
         var state = new InvokeFuncState<TResult>(callback);
 
-        bool success = InvokeNative(static value =>
-        {
-            var state = (InvokeFuncState<TResult>)value!;
-            state.Result = state.Callback();
-        }, state);
+        bool success = InvokeNative(static value => ((InvokeFuncState<TResult>)value!).Execute(), state);
 
         result = state.Result;
         return success;
@@ -340,11 +324,7 @@ public sealed partial class PhotinoDispatcher
 
         var invokeState = new InvokeFuncState<TState, TResult>(callback, state);
 
-        bool success = InvokeNative(static value =>
-        {
-            var state = (InvokeFuncState<TState, TResult>)value!;
-            state.Result = state.Callback(state.State);
-        }, invokeState);
+        bool success = InvokeNative(static value => ((InvokeFuncState<TState, TResult>)value!).Execute(), invokeState);
 
         if (!success)
             throw CreateFailedException();
@@ -384,11 +364,7 @@ public sealed partial class PhotinoDispatcher
 
         var invokeState = new InvokeFuncState<TState, TResult>(callback, state);
 
-        bool success = InvokeNative(static value =>
-        {
-            var state = (InvokeFuncState<TState, TResult>)value!;
-            state.Result = state.Callback(state.State);
-        }, invokeState);
+        bool success = InvokeNative(static value => ((InvokeFuncState<TState, TResult>)value!).Execute(), invokeState);
 
         result = invokeState.Result;
         return success;
