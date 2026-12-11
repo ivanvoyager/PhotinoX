@@ -80,6 +80,7 @@ public sealed partial class PhotinoApplication
     /// <remarks>
     /// This value is passed to the native application layer when <see cref="Run(PhotinoWindow?)"/> starts.
     /// It cannot be changed after the application has started.
+    /// When the value is left <see langword="null"/> or empty, the native layer uses the name of the running executable.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// Thrown when setting the value after the application has started.
@@ -239,6 +240,8 @@ public sealed partial class PhotinoApplication
     /// When it is <c>null</c>, the current main window is not changed or shown.
     /// The application continues running until its shutdown conditions are met or
     /// <see cref="Shutdown(int, bool)"/> is called.
+    /// On Windows the native layer requires the calling thread to own a single-threaded apartment;
+    /// the binding creates the apartment thread for you and never moves existing windows onto it.
     /// </remarks>
     /// <exception cref="PhotinoWebView2RuntimeNotFoundException">
     /// Thrown on Windows when the WebView2 Runtime is unavailable and automatic installation is disabled or fails.
