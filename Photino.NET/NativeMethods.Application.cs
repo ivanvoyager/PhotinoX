@@ -35,14 +35,16 @@ internal static partial class NativeMethods
     private static readonly ReleaseStateCallback s_releaseCallback = OnRelease;
 
     private static int s_invokeCount;
-    private static int s_beginInvokeCount;
-    private static int s_invokeFailureCount;
-    private static int s_beginInvokeFailureCount;
+    private static int s_postCount;
+    private static int s_totalInvocationCount;
+    private static int s_rejectedInvocationCount;
+    private static int s_discardedInvocationCount;
 
     internal static int PendingInvokeCount => Volatile.Read(ref s_invokeCount);
-    internal static int PendingBeginInvokeCount => Volatile.Read(ref s_beginInvokeCount);
-    internal static int InvokeFailureCount => Volatile.Read(ref s_invokeFailureCount);
-    internal static int BeginInvokeFailureCount => Volatile.Read(ref s_beginInvokeFailureCount);
+    internal static int PendingPostCount => Volatile.Read(ref s_postCount);
+    internal static int TotalInvocationCount => Volatile.Read(ref s_totalInvocationCount);
+    internal static int RejectedInvocationCount => Volatile.Read(ref s_rejectedInvocationCount);
+    internal static int DiscardedInvocationCount => Volatile.Read(ref s_discardedInvocationCount);
 
 #pragma warning disable SYSLIB1054
     [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
@@ -101,7 +103,7 @@ internal static partial class NativeMethods
         }
         catch
         {
-            Interlocked.Increment(ref s_invokeFailureCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
             throw;
         }
         finally
@@ -111,7 +113,9 @@ internal static partial class NativeMethods
         }
 
         if (!result)
-            Interlocked.Increment(ref s_invokeFailureCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
+        else
+            Interlocked.Increment(ref s_totalInvocationCount);
 
         if (state.Exception is not null)
             ExceptionDispatchInfo.Capture(state.Exception).Throw();
@@ -159,7 +163,7 @@ internal static partial class NativeMethods
         }
         catch
         {
-            Interlocked.Increment(ref s_invokeFailureCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
             throw;
         }
         finally
@@ -169,7 +173,9 @@ internal static partial class NativeMethods
         }
 
         if (!result)
-            Interlocked.Increment(ref s_invokeFailureCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
+        else
+            Interlocked.Increment(ref s_totalInvocationCount);
 
         if (invokeState.Exception is not null)
             ExceptionDispatchInfo.Capture(invokeState.Exception).Throw();
@@ -205,21 +211,22 @@ internal static partial class NativeMethods
         ArgumentNullException.ThrowIfNull(callback);
 
         var handle = GCHandle.Alloc(callback);
-        Interlocked.Increment(ref s_beginInvokeCount);
+        Interlocked.Increment(ref s_postCount);
         try
         {
             if (PhotinoApplication_BeginInvoke(s_postCallback, s_releaseCallback, GCHandle.ToIntPtr(handle)))
             {
+                Interlocked.Increment(ref s_totalInvocationCount);
                 return true;
             }
-            Interlocked.Increment(ref s_beginInvokeFailureCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
         }
         catch
         {
-            Interlocked.Increment(ref s_beginInvokeFailureCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
             if (handle.IsAllocated)
             {
-                Interlocked.Decrement(ref s_beginInvokeCount);
+                Interlocked.Decrement(ref s_postCount);
                 handle.Free();
             }
             throw;
@@ -227,7 +234,7 @@ internal static partial class NativeMethods
 
         if (handle.IsAllocated)
         {
-            Interlocked.Decrement(ref s_beginInvokeCount);
+            Interlocked.Decrement(ref s_postCount);
             handle.Free();
         }
 
@@ -252,7 +259,7 @@ internal static partial class NativeMethods
         }
         finally
         {
-            Interlocked.Decrement(ref s_beginInvokeCount);
+            Interlocked.Decrement(ref s_postCount);
             handle.Free();
         }
     }
@@ -268,24 +275,25 @@ internal static partial class NativeMethods
         };
 
         var handle = GCHandle.Alloc(invokeState);
-        Interlocked.Increment(ref s_beginInvokeCount);
+        Interlocked.Increment(ref s_postCount);
         try
         {
             if (PhotinoApplication_BeginInvoke(s_postStateCallback, s_releaseCallback, GCHandle.ToIntPtr(handle)))
             {
+                Interlocked.Increment(ref s_totalInvocationCount);
                 return true;
             }
-            Interlocked.Increment(ref s_beginInvokeFailureCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
         }
         catch
         {
-            Interlocked.Increment(ref s_beginInvokeFailureCount);
-            Interlocked.Decrement(ref s_beginInvokeCount);
+            Interlocked.Increment(ref s_rejectedInvocationCount);
+            Interlocked.Decrement(ref s_postCount);
             handle.Free();
             throw;
         }
 
-        Interlocked.Decrement(ref s_beginInvokeCount);
+        Interlocked.Decrement(ref s_postCount);
         handle.Free();
 
         return false;
@@ -309,7 +317,7 @@ internal static partial class NativeMethods
         }
         finally
         {
-            Interlocked.Decrement(ref s_beginInvokeCount);
+            Interlocked.Decrement(ref s_postCount);
             handle.Free();
         }
     }
@@ -320,7 +328,8 @@ internal static partial class NativeMethods
         if (state == IntPtr.Zero)
             return;
 
-        Interlocked.Decrement(ref s_beginInvokeCount);
+        Interlocked.Decrement(ref s_postCount);
+        Interlocked.Increment(ref s_discardedInvocationCount);
         GCHandle.FromIntPtr(state).Free();
     }
 
