@@ -284,7 +284,7 @@ internal struct PhotinoWindowNativeParameters
         if (!string.IsNullOrWhiteSpace(windowIconFile) && !File.Exists(windowIconFile))
             (errors ??= []).Add($"IconFile: {windowIconFile} cannot be found.");
 
-        if (Geometry.CenterOnInitialize && Geometry.UseOsDefaultLocation)
+        if (Geometry is { CenterOnInitialize: true, UseOsDefaultLocation: true })
             (errors ??= []).Add("CenterOnInitialize cannot be used with UseOsDefaultLocation.");
 
         if (Geometry.Width < 0)
@@ -311,15 +311,19 @@ internal struct PhotinoWindowNativeParameters
         if (Geometry.MinHeight > Geometry.MaxHeight)
             (errors ??= []).Add($"MinHeight cannot be greater than MaxHeight. MinHeight: {Geometry.MinHeight}, MaxHeight: {Geometry.MaxHeight}.");
 
+        // Platform policy: only Windows rejects these combinations; the Linux and macOS
+        // backends have no such restriction.
         if (Platform.IsWindows)
         {
             if (Window.Chromeless && (Geometry.UseOsDefaultLocation || Geometry.UseOsDefaultSize))
                 (errors ??= []).Add("Chromeless cannot be used with UseOsDefaultLocation or UseOsDefaultSize on Windows. Size and location must be specified.");
 
-            if (Window.Transparent && !Window.Chromeless)
+            if (Window is { Transparent: true, Chromeless: false })
                 (errors ??= []).Add("Transparent windows must be chromeless on Windows.");
         }
 
+        // Field sanity, not platform policy: checked on every platform, so a bad value meant
+        // for Linux is caught by a Windows or macOS build as well.
         if (LinuxChromeless.DragRegionHeight < 0)
             (errors ??= []).Add($"DragRegionHeight cannot be negative. DragRegionHeight: {LinuxChromeless.DragRegionHeight}.");
 
