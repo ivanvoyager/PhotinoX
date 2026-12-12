@@ -1099,11 +1099,13 @@ public partial class PhotinoWindow
 
             // The window may be closed from a Created handler, while the native constructor is
             // still running: OnClosed has already zeroed the instance and released the callback
-            // handle, so the pointer returned by the constructor must not be adopted.
+            // handle, so the pointer returned by the constructor must not be adopted. Marshalling
+            // a non-blittable structure by reference copies it back after the call, so the zero
+            // written by OnClosed is overwritten with the released handle and must be cleared here.
             if (IsClosed)
             {
+                _startupParameters.Callbacks.CallbackState = IntPtr.Zero;
                 Debug.Assert(_nativeInstance == IntPtr.Zero, "A closed window must not keep a native instance.");
-                Debug.Assert(_startupParameters.Callbacks.CallbackState == IntPtr.Zero, "A closed window must not keep the callback handle.");
                 return;
             }
 
