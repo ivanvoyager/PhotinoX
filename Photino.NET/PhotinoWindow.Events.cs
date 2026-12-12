@@ -494,6 +494,9 @@ partial class PhotinoWindow
         // Survives the native window: the property reports this value once the getter cannot be asked.
         _webViewAttachErrorCode = errorCode;
 
+        // A failed attach has no content event after it, so it is logged even without a handler.
+        Log($"WebView attach failed: 0x{errorCode:X8}.");
+
         InvokeNativeEvent(WebViewAttachFailed, new WebViewAttachFailedEventArgs(errorCode));
     }
 
