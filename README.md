@@ -124,6 +124,8 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 
 `ContentLoading`, `ContentLoaded`, and `InitialContentLoaded` are available for observing top-level WebView content loading. `ContentLoading` is raised when top-level content starts loading after navigation has committed. `ContentLoaded` is raised after each completed top-level content load, while `InitialContentLoaded` is raised once after the initial top-level content load completes. These events do not indicate that a JavaScript framework, SPA route, Blazor component tree, or all asynchronous page work has finished rendering.
 
+`WebViewAttachFailed` is raised when the native backend cannot attach the WebView to the window, and `WebViewAttachErrorCode` keeps the reported code even after the native window is gone. Currently only the Windows backend reports this: its attach is asynchronous, so the event may fire after `Show()` and no content event follows a failure; macOS and Linux create the WebView synchronously and abort the process when that fails. The failure is also written to the window log, so it is visible even without a handler.
+
 | Previous registration helper         | New registration helper                    |
 |--------------------------------------|--------------------------------------------|
 | `RegisterWindowCreatingHandler(...)` | `RegisterCreatingHandler(...)`             |
