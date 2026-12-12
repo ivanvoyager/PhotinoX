@@ -50,9 +50,9 @@ internal static class Program
                     <h1>PhotinoX native menu demo</h1>
                     <p>What to check:</p>
                     <ul>
-                        <li>macOS: the menu bar has <b>App</b> (About, Hide, Hide Others, Show All, Quit), <b>Edit</b> (Undo/Redo, Cut/Copy/Paste/Delete, Select All) and <b>Window</b> (Minimize, Zoom, Close, Bring All to Front).</li>
-                        <li>Copy/paste between the input below and another app works with Cmd+C / Cmd+V.</li>
-                        <li>The name from <code>SetName("PhotinoX Menu demo")</code> appears in the About/Hide/Quit items and in the About panel, while the menu bar keeps the system name.</li>
+                        <li>The menu bar has <b>File</b> (Say hello, Quit), <b>View</b> (Reload, Open DevTools) and <b>Help</b> (About, Open documentation).</li>
+                        <li><b>About</b> is a role item: macOS opens the standard About panel, Windows shows the system ShellAbout dialog, and no <code>MenuItemInvoked</code> event is raised.</li>
+                        <li><b>Say hello</b> and <b>Open documentation</b> are commands: the console prints <code>[menu-demo] invoked '...'</code>.</li>
                     </ul>
                     <p><label>Copy me: <input id="source" value="PhotinoX menu demo text"></label></p>
                     <p><label>Paste here: <input id="target"></label></p>
@@ -119,6 +119,34 @@ internal static class Program
             {
                 Console.WriteLine($"[menu-demo] 6. exit, code = {eventArgs.ApplicationExitCode}");
             });
+
+        var fileMenu = PhotinoMenuItem.Submenu("file", "File");
+        fileMenu.Items.Add(PhotinoMenuItem.Command(
+            "say-hello",
+            "Say hello",
+            shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary)));
+        fileMenu.Items.Add(PhotinoMenuItem.Separator());
+        fileMenu.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
+
+        var viewMenu = PhotinoMenuItem.Submenu("view", "View");
+        viewMenu.Items.Add(PhotinoMenuItem.Command("reload", "Reload", PhotinoMenuItemRole.Reload));
+        viewMenu.Items.Add(PhotinoMenuItem.Command("dev-tools", "Open DevTools", PhotinoMenuItemRole.OpenDevTools));
+
+        var helpMenu = PhotinoMenuItem.Submenu("help", "Help", PhotinoMenuItemRole.HelpMenu);
+        helpMenu.Items.Add(PhotinoMenuItem.Command("about", "About PhotinoX Menu demo", PhotinoMenuItemRole.About));
+        helpMenu.Items.Add(PhotinoMenuItem.Command("docs", "Open documentation"));
+
+        var menu = new PhotinoMenu();
+        menu.AddSubmenu(fileMenu);
+        menu.AddSubmenu(viewMenu);
+        menu.AddSubmenu(helpMenu);
+
+        application.MenuItemInvoked += (_, eventArgs) =>
+            Console.WriteLine(
+                $"[menu-demo] invoked '{eventArgs.ItemId}' from {(eventArgs.Window is null ? "the application menu" : "a window menu")}");
+
+        application.MainMenu = menu;
+        Console.WriteLine("[menu-demo] application menu assigned: File, View, Help (About is a role item)");
 
         Console.WriteLine("[menu-demo] calling application.Run(window)");
 

@@ -48,6 +48,24 @@ partial class PhotinoApplication
     }
 
     /// <summary>
+    /// Registers a handler for command items of the application and window menus.
+    /// </summary>
+    /// <param name="handler">The handler to register.</param>
+    /// <returns>The current <see cref="PhotinoApplication"/> instance.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="handler"/> is <see langword="null"/>.
+    /// </exception>
+    /// <remarks>
+    /// Roles such as <see cref="PhotinoMenuItemRole.Copy"/> are executed by the platform and do not reach the handler.
+    /// </remarks>
+    public PhotinoApplication RegisterMenuItemInvokedHandler(EventHandler<PhotinoMenuItemInvokedEventArgs> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        MenuItemInvoked += handler;
+        return this;
+    }
+
+    /// <summary>
     /// Registers a handler for application notification activation.
     /// </summary>
     /// <param name="handler">The handler to register.</param>

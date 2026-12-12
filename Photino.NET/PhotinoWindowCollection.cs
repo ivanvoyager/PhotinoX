@@ -6,27 +6,45 @@ using System.Runtime.InteropServices;
 namespace Photino.NET;
 
 /// <summary>
-/// Represents a read-only snapshot-enumerable collection of Photino windows owned by an application.
+/// The open windows of a <see cref="PhotinoApplication"/>, exposed as a read-only collection.
 /// </summary>
 /// <remarks>
-/// The collection is updated internally by the application and exposes thread-safe read access
-/// to the currently registered windows.
+/// The application adds and removes windows as the native side reports them, so the collection is read-only for
+/// callers and safe to read from any thread: the count and the indexer take a lock, and enumeration works on a copy.
 /// </remarks>
-public sealed class PhotinoWindowCollection(PhotinoApplication app) : IReadOnlyList<PhotinoWindow>, INotifyCollectionChanged
+public sealed class PhotinoWindowCollection : IReadOnlyList<PhotinoWindow>, INotifyCollectionChanged
 {
     private static readonly NotifyCollectionChangedEventArgs s_resetCollectionChanged = new(NotifyCollectionChangedAction.Reset);
 
+    private readonly PhotinoApplication _application;
     private readonly List<PhotinoWindow> _snapshot = [];
+
+    internal PhotinoWindowCollection(PhotinoApplication application) => _application = application;
 
     /// <summary>
     /// Occurs when the collection of windows changes, such as when a window is added or removed.
     /// </summary>
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
 
+    /// <summary>
+    /// Gets the number of registered windows.
+    /// </summary>
     public int Count { get { lock (_snapshot) { return _snapshot.Count; } } }
 
+    /// <summary>
+    /// Gets the window at the given position.
+    /// </summary>
+    /// <param name="index">Zero-based position of the window.</param>
     public PhotinoWindow this[int index] { get { lock (_snapshot) { return _snapshot[index]; } } }
 
+    /// <summary>
+    /// Returns an enumerator over a copy of the current windows.
+    /// </summary>
+    /// <remarks>
+    /// The copy is taken under the lock, so a window added or removed by a native callback while the collection is
+    /// being enumerated cannot invalidate the enumerator. The concrete type keeps <c>foreach</c> free of boxing.
+    /// </remarks>
+    /// <returns>The enumerator of the copied list.</returns>
     public List<PhotinoWindow>.Enumerator GetEnumerator()
     {
         List<PhotinoWindow> copy;
@@ -152,13 +170,13 @@ public sealed class PhotinoWindowCollection(PhotinoApplication app) : IReadOnlyL
         }
         catch (Exception ex)
         {
-            app.HandleAsynchronousCallbackException(ex);
+            _application.HandleAsynchronousCallbackException(ex);
         }
     }
 
     private void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
     {
-        Debug.Assert(app.Dispatcher.CheckAccess(), "CollectionChanged event must be raised on the PhotinoApplication dispatcher thread.");
+        Debug.Assert(_application.Dispatcher.CheckAccess(), "CollectionChanged event must be raised on the PhotinoApplication dispatcher thread.");
         CollectionChanged?.Invoke(this, e);
     }
 

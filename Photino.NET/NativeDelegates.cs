@@ -46,4 +46,14 @@ internal static class NativeDelegates
     [UnmanagedFunctionPointer(CC)] internal delegate void NotificationInputActivatedCallback(int notificationId, [MarshalAs(UnmanagedType.LPUTF8Str)] string response, IntPtr notificationState, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void NotificationDismissedCallback(int notificationId, [MarshalAs(UnmanagedType.I4)] NotificationDismissalReason reason, IntPtr notificationState, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void NotificationFailedCallback(int notificationId, IntPtr notificationState, IntPtr state);
+
+    /// <summary>
+    /// Reports an invoked command item of the application or window menu.
+    /// </summary>
+    /// <param name="commandId">Identifier of the invoked command item.</param>
+    /// <param name="windowState">Window that reported the command, or <c>IntPtr.Zero</c> for the application menu.</param>
+    /// <param name="state">
+    /// Owner context registered with <see cref="NativeMethods.PhotinoApplication_SetMenuItemInvokedCallback"/> and returned unchanged.
+    /// </param>
+    [UnmanagedFunctionPointer(CC)] internal delegate void MenuItemInvokedCallback(int commandId, IntPtr windowState, IntPtr state);
 }

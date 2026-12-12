@@ -7,29 +7,29 @@ namespace Photino.NET;
 [StructLayout(LayoutKind.Sequential)]
 internal struct PhotinoNativeCallbackParameters
 {
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal CreatedCallback CreatedHandler;                         //#1
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal ClosingCallback ClosingHandler;                         //#2
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal ClosedCallback ClosedHandler;                           //#3
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal FocusInCallback FocusInHandler;                         //#4
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal FocusOutCallback FocusOutHandler;                       //#5
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal ResizedCallback ResizedHandler;                         //#6
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal MovedCallback MovedHandler;                             //#7
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal MaximizedCallback MaximizedHandler;                     //#8
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal RestoredCallback RestoredHandler;                       //#9
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal MinimizedCallback MinimizedHandler;                     //#10
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal FullScreenChangedCallback FullScreenChangedHandler;     //#11
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal StateChangedCallback StateChangedHandler;               //#12
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal WebMessageReceivedCallback WebMessageReceivedHandler;   //#13
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal CustomSchemeCallback CustomSchemeHandler;               //#14
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal NavigationStartingCallback NavigationStartingHandler;   //#15
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal NewWindowRequestedCallback NewWindowRequestedHandler;   //#16
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal ContentLoadingCallback ContentLoadingHandler;           //#17
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal ContentLoadedCallback ContentLoadedHandler;             //#18
+    internal CreatedCallback CreatedHandler;                                                                //#1
+    internal ClosingCallback ClosingHandler;                                                                //#2
+    internal ClosedCallback ClosedHandler;                                                                  //#3
+    internal FocusInCallback FocusInHandler;                                                                //#4
+    internal FocusOutCallback FocusOutHandler;                                                              //#5
+    internal ResizedCallback ResizedHandler;                                                                //#6
+    internal MovedCallback MovedHandler;                                                                    //#7
+    internal MaximizedCallback MaximizedHandler;                                                            //#8
+    internal RestoredCallback RestoredHandler;                                                              //#9
+    internal MinimizedCallback MinimizedHandler;                                                            //#10
+    internal FullScreenChangedCallback FullScreenChangedHandler;                                            //#11
+    internal StateChangedCallback StateChangedHandler;                                                      //#12
+    internal WebMessageReceivedCallback WebMessageReceivedHandler;                                          //#13
+    internal CustomSchemeCallback CustomSchemeHandler;                                                      //#14
+    internal NavigationStartingCallback NavigationStartingHandler;                                          //#15
+    internal NewWindowRequestedCallback NewWindowRequestedHandler;                                          //#16
+    internal ContentLoadingCallback ContentLoadingHandler;                                                  //#17
+    internal ContentLoadedCallback ContentLoadedHandler;                                                    //#18
     /// <summary>
     /// WINDOWS: Called when the WebView2 attach sequence failed after the window already existed.
     /// The window will never have content; the argument is the HRESULT of the first failure.
     /// </summary>
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal WebViewAttachFailedCallback? WebViewAttachFailedHandler;//#19
+    internal WebViewAttachFailedCallback? WebViewAttachFailedHandler;//#19
 
     internal IntPtr CallbackState;                                                                          //#20
 }

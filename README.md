@@ -228,6 +228,29 @@ No-drag regions take precedence over drag regions. Alignment and margins are res
 
 Use `SetLinuxChromelessResizeBorderThickness(...)` to change the native resize border independently without replacing the current drag regions. These Linux-specific APIs are ignored on Windows and macOS.
 
+### Native menus
+
+Menus are a tree and are dispatched by the platform. `PhotinoApplication.MainMenu` applies to every window without a menu of its own, and `PhotinoWindow.Menu` overrides it for a single window.
+
+```csharp
+var file = PhotinoMenuItem.Submenu("file", "File");
+file.Items.Add(PhotinoMenuItem.Command(
+    "hello",
+    "Hello",
+    shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary)));
+file.Items.Add(PhotinoMenuItem.Separator());
+file.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
+
+application.MainMenu = new PhotinoMenu().AddSubmenu(file);
+
+application.MenuItemInvoked += (_, e) =>
+    Console.WriteLine($"{e.ItemId} from {(e.Window is null ? "the application menu" : "a window menu")}");
+```
+
+Assigning a menu validates the whole tree first: every item except a separator needs a unique identifier and a title, a separator cannot have a role or a shortcut, container roles (`AppMenu`, `WindowMenu`, `HelpMenu`) require a top-level submenu, and an invalid tree throws before the current menu changes. Identifiers are assigned by the wrapper, so `PhotinoMenuItemInvokedEventArgs.ItemId` is the identifier given to the command item. The model is a tree: an item belongs to a single parent, a submenu cannot contain itself, and only a submenu accepts child items — those are rejected when the item is added to `PhotinoMenuItemCollection`, so a malformed shape never reaches validation.
+
+Roles such as `Copy` or `Quit` are executed by the platform and do not raise `MenuItemInvoked`. Native menus are supported on Windows, macOS and Linux. Shortcuts are translated by the application loop, so they also work while the WebView has focus, unless browser accelerator keys are enabled and consume the same combination first.
+
 ### Custom schemes and startup content
 
 Custom scheme registration is stricter and more predictable. Scheme names are validated, and reserved schemes such as `http`, `https`, and `file` are rejected.

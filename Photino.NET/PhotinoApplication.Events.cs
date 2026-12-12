@@ -176,6 +176,26 @@ partial class PhotinoApplication
         InvokeNativeEvent(NotificationFailed, new NotificationFailedEventArgs(notificationId, RemoveNotificationState(notificationId, state)));
     }
 
+    /// <summary>
+    /// Occurs when a command item of the application or window menu is invoked.
+    /// </summary>
+    /// <remarks>
+    /// Roles such as <see cref="PhotinoMenuItemRole.Copy"/> are executed by the platform and do not raise this event.
+    /// </remarks>
+    public event EventHandler<PhotinoMenuItemInvokedEventArgs>? MenuItemInvoked;
+
+    /// <summary>
+    /// Invokes registered handlers when a command item of the application or window menu is invoked.
+    /// </summary>
+    /// <param name="item">The invoked item of the menu tree that was applied when the command was raised.</param>
+    /// <param name="window">The window whose menu produced the command, or <see langword="null"/> for the application menu.</param>
+    internal void OnMenuItemInvoked(PhotinoMenuItem item, PhotinoWindow? window)
+    {
+        InvokeNativeEvent(MenuItemInvoked, new PhotinoMenuItemInvokedEventArgs(item, window));
+    }
+
+    // Invoke helpers
+
     private void InvokeNativeEvent<TEventArgs>(EventHandler<TEventArgs>? handler, TEventArgs args, [CallerMemberName] string? caller = null)
     {
         if (handler is null)

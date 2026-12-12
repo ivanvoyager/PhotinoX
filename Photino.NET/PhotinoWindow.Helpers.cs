@@ -106,12 +106,19 @@ partial class PhotinoWindow
         throw new InvalidOperationException($"{memberName} can only be set before the Photino window is initialized.");
     }
 
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowWindowMenuRejected()
+    {
+        throw new InvalidOperationException("The native layer rejected the window menu.");
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static PhotinoWindow GetWindowFromHandle(IntPtr handle)
     {
         Debug.Assert(handle != IntPtr.Zero, "The native window handle is invalid.");
         var gcHandle = GCHandle.FromIntPtr(handle);
-        Debug.Assert(gcHandle.IsAllocated && gcHandle.Target is PhotinoWindow, "The native window handle does not reference a valid GCHandle instance.");
+        Debug.Assert(gcHandle is { IsAllocated: true, Target: PhotinoWindow }, "The native window handle does not reference a valid GCHandle instance.");
         return (PhotinoWindow)gcHandle.Target!;
     }
 }

@@ -80,3 +80,26 @@ public readonly record struct NotificationDismissedEventArgs(int NotificationId,
 /// <param name="NotificationId">The application notification correlation identifier.</param>
 /// <param name="State">An optional user-defined state associated with the notification.</param>
 public readonly record struct NotificationFailedEventArgs(int NotificationId, object? State);
+
+/// <summary>
+/// Provides data for the <see cref="PhotinoApplication.MenuItemInvoked"/> event.
+/// </summary>
+/// <param name="item">The invoked item of the menu tree that was applied when the command was raised.</param>
+/// <param name="window">The window whose menu produced the command, or <see langword="null"/> for the application menu.</param>
+public sealed class PhotinoMenuItemInvokedEventArgs(PhotinoMenuItem item, PhotinoWindow? window) : EventArgs
+{
+    /// <summary>
+    /// Gets the invoked item of the menu tree that was applied when the command was raised.
+    /// </summary>
+    public PhotinoMenuItem Item { get; } = item;
+
+    /// <summary>
+    /// Gets the identifier of the invoked item, the same value as <see cref="PhotinoMenuItem.Id"/>.
+    /// </summary>
+    public string ItemId => Item.Id;
+
+    /// <summary>
+    /// Gets the window whose menu produced the command, or <see langword="null"/> for the application menu.
+    /// </summary>
+    public PhotinoWindow? Window { get; } = window;
+}
