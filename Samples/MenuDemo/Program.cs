@@ -110,7 +110,6 @@ internal static class Program
         application
             .SetName("PhotinoX Menu demo")
             .SetShutdownMode(PhotinoShutdownMode.OnMainWindowClose)
-            .SetNotificationsEnabled(false)
             .RegisterStartupHandler((_, _) =>
             {
                 Console.WriteLine($"[menu-demo] 5. startup, application.Windows.Count = {application.Windows.Count}");

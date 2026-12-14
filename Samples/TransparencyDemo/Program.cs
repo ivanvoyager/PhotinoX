@@ -1,6 +1,6 @@
 using Photino.NET;
 
-var app = new PhotinoApplication { NotificationsEnabled = false };
+var app = new PhotinoApplication();
 
 var window = new PhotinoWindow()
     .SetTitle("Transparency Demo")

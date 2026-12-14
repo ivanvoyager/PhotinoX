@@ -64,7 +64,6 @@ window.SetTitle("PhotinoX HelloWorld")
 application
     .SetName("PhotinoX HelloWorld")
     .SetShutdownMode(PhotinoShutdownMode.OnMainWindowClose)
-    .SetNotificationsEnabled(false)
     .RegisterStartupHandler((_, __) =>
     {
         Console.WriteLine("Startup handler: " + application.Name);

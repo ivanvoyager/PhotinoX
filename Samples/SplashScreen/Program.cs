@@ -6,8 +6,7 @@ using Photino.NET;
 
 var app = new PhotinoApplication
 {
-    ShutdownMode = PhotinoShutdownMode.OnMainWindowClose,
-    NotificationsEnabled = false
+    ShutdownMode = PhotinoShutdownMode.OnMainWindowClose
 };
 
 var splashWindow = new PhotinoWindow()

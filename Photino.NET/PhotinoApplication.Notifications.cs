@@ -35,6 +35,9 @@ partial class PhotinoApplication
     /// Before the application starts, this value is stored as startup configuration and passed to the native layer
     /// when <see cref="Run(PhotinoWindow?)"/> starts. After the application has started, setting this property
     /// updates the native notification state.
+    /// Notifications are disabled by default: nothing is registered at startup and
+    /// <see cref="ShowNotification(string, string, string?, object?)"/> returns <c>0</c> while this value is
+    /// <see langword="false"/>, so an application opts in explicitly.
     /// </remarks>
     public bool NotificationsEnabled
     {

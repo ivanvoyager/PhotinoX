@@ -35,7 +35,7 @@ public sealed partial class PhotinoApplication
         {
             ApplicationName = s_defaultApplicationName,
             NotificationRegistrationId = s_defaultApplicationName,
-            NotificationsEnabled = true
+            NotificationsEnabled = false
         },
 
         NotificationCallbacks = new()
