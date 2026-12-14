@@ -313,6 +313,8 @@ public sealed partial class PhotinoApplication
     {
         Dispatcher.VerifyAccessToCreateWindow();
 
+        ApplyMainMenu();
+
         if (mainWindow is not null)
         {
             var previousMainWindow = MainWindow;
@@ -342,12 +344,15 @@ public sealed partial class PhotinoApplication
 
         var handle = GCHandle.Alloc(this);
         _startupParameters.Callbacks.CallbackState = GCHandle.ToIntPtr(handle);
+
+        PhotinoApplication_SetMenuItemInvokedCallback(s_menuItemInvokedCallback, _startupParameters.Callbacks.CallbackState);
         try
         {
             return PhotinoApplication_Run(ref _startupParameters);
         }
         finally
         {
+            PhotinoApplication_SetMenuItemInvokedCallback(null, IntPtr.Zero);
             ClearNotificationStates();
             _startupParameters.Callbacks.CallbackState = IntPtr.Zero;
             handle.Free();

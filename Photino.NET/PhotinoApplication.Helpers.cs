@@ -78,6 +78,13 @@ partial class PhotinoApplication
         throw new InvalidOperationException($"Cannot change {memberName} while the application is shutting down.");
     }
 
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowApplicationMenuRejected()
+    {
+        throw new InvalidOperationException("The native layer rejected the application menu.");
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static PhotinoApplication GetApplicationFromHandle(IntPtr handle)
     {

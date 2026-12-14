@@ -101,6 +101,7 @@ public partial class PhotinoWindow
 
     private IntPtr _nativeInstance;
     private bool _isCreating;
+    private bool _isInitializing;
     private bool _suppressClosing;
     private int _webViewAttachErrorCode;
 
@@ -1091,6 +1092,9 @@ public partial class PhotinoWindow
 
         _startupParameters.Window.ShowOnInitialize = showOnInitialize;
 
+        // The native instance is published to OnCreated before the constructor returns, so a menu assigned from
+        // a Created handler must not reach the native side yet: it is applied once, below, after the constructor.
+        _isInitializing = true;
         var handle = GCHandle.Alloc(this);
         _startupParameters.Callbacks.CallbackState = GCHandle.ToIntPtr(handle);
         try
@@ -1113,6 +1117,8 @@ public partial class PhotinoWindow
             _nativeInstance = nativeInstance;
             if (_nativeInstance == IntPtr.Zero)
                 throw new ExternalException("Native window creation failed.");
+
+            ApplyMenuAfterInitialize();
         }
         catch (Exception ex)
         {
@@ -1127,6 +1133,10 @@ public partial class PhotinoWindow
             {
                 HResult = lastError
             };
+        }
+        finally
+        {
+            _isInitializing = false;
         }
     }
 

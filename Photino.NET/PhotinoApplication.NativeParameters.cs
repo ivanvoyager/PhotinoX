@@ -7,10 +7,10 @@ namespace Photino.NET;
 [StructLayout(LayoutKind.Sequential)]
 internal struct PhotinoNativeApplicationCallbackParameters
 {
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal StartupCallback? StartupHandler; //1
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal ShutdownRequestedCallback? ShutdownRequestedHandler; //2
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal ExitCallback? ExitHandler; //3
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal WindowCollectionChangedCallback? WindowCollectionChangedHandler; //4
+    internal StartupCallback? StartupHandler; //1
+    internal ShutdownRequestedCallback? ShutdownRequestedHandler; //2
+    internal ExitCallback? ExitHandler; //3
+    internal WindowCollectionChangedCallback? WindowCollectionChangedHandler; //4
     internal IntPtr CallbackState; //#5
 }
 
@@ -27,11 +27,11 @@ internal struct PhotinoNativeApplicationOptions
 [StructLayout(LayoutKind.Sequential)]
 internal struct PhotinoNativeNotificationCallbackParameters
 {
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal NotificationActivatedCallback? NotificationActivatedHandler; //#1
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal NotificationActionActivatedCallback? NotificationActionActivatedHandler; //#2
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal NotificationInputActivatedCallback? NotificationInputActivatedHandler; //#3
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal NotificationDismissedCallback? NotificationDismissedHandler; //#4
-    [MarshalAs(UnmanagedType.FunctionPtr)] internal NotificationFailedCallback? NotificationFailedHandler; //#5
+    internal NotificationActivatedCallback? NotificationActivatedHandler; //#1
+    internal NotificationActionActivatedCallback? NotificationActionActivatedHandler; //#2
+    internal NotificationInputActivatedCallback? NotificationInputActivatedHandler; //#3
+    internal NotificationDismissedCallback? NotificationDismissedHandler; //#4
+    internal NotificationFailedCallback? NotificationFailedHandler; //#5
 }
 
 [StructLayout(LayoutKind.Sequential)]
