@@ -237,7 +237,7 @@ var file = PhotinoMenuItem.Submenu("file", "File");
 file.Items.Add(PhotinoMenuItem.Command(
     "hello",
     "Hello",
-    shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary)));
+    shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary | PhotinoMenuShortcutModifiers.Shift)));
 file.Items.Add(PhotinoMenuItem.Separator());
 file.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
 
@@ -249,7 +249,7 @@ application.MenuItemInvoked += (_, e) =>
 
 Assigning a menu validates the whole tree first: every item except a separator needs a unique identifier and a title, a separator cannot have a role or a shortcut, container roles (`AppMenu`, `WindowMenu`, `HelpMenu`) require a top-level submenu, and an invalid tree throws before the current menu changes. Identifiers are assigned by the wrapper, so `PhotinoMenuItemInvokedEventArgs.ItemId` is the identifier given to the command item. The model is a tree: an item belongs to a single parent, a submenu cannot contain itself, and only a submenu accepts child items — those are rejected when the item is added to `PhotinoMenuItemCollection`, so a malformed shape never reaches validation.
 
-Roles such as `Copy` or `Quit` are executed by the platform and do not raise `MenuItemInvoked`. Native menus are supported on Windows, macOS and Linux. Shortcuts are translated by the application loop, so they also work while the WebView has focus, unless browser accelerator keys are enabled and consume the same combination first.
+Roles such as `Copy` or `Quit` are executed by the platform and do not raise `MenuItemInvoked`. Native menus are supported on Windows, macOS and Linux. Shortcuts are translated by the application loop, so they also work while the WebView has focus, unless browser accelerator keys are enabled and consume the same combination first. On macOS a shortcut may collide with the standard application menu: Command+H is Hide and Command+Q is Quit, and AppKit clears the duplicate on the custom item, so avoid these combinations — the example above uses Shift for that reason.
 
 ### Custom schemes and startup content
 

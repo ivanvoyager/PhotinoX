@@ -127,10 +127,12 @@ internal static class Program
             });
 
         var fileMenu = PhotinoMenuItem.Submenu("file", "File");
+        // Shift is required: a bare Command+H belongs to the Hide item that macOS puts into the
+        // application menu, and AppKit clears the duplicate on our item.
         fileMenu.Items.Add(PhotinoMenuItem.Command(
             "say-hello",
             "Say hello",
-            shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary)));
+            shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary | PhotinoMenuShortcutModifiers.Shift)));
         fileMenu.Items.Add(PhotinoMenuItem.Separator());
         fileMenu.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
 
@@ -147,9 +149,11 @@ internal static class Program
         menu.AddSubmenu(viewMenu);
         menu.AddSubmenu(helpMenu);
 
+        int counter = 0;
+
         application.MenuItemInvoked += (_, eventArgs) =>
             Console.WriteLine(
-                $"[menu-demo] invoked '{eventArgs.ItemId}' from {(eventArgs.Window is null ? "the application menu" : "a window menu")}");
+                $"[menu-demo #{counter++}] invoked '{eventArgs.ItemId}' from {(eventArgs.Window is null ? "the application menu" : "a window menu")}");
 
         application.MainMenu = menu;
         Console.WriteLine("[menu-demo] application menu assigned: File, View, Help (About is a role item)");
