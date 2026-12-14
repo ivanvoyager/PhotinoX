@@ -8,6 +8,8 @@ namespace MenuDemo;
 // exists, then application.Run(window) starts the app.
 // With "--app-first" the application is created first and the window is shown by
 // application.Run(window) — the natural order for a real app.
+// With "--window-menu" this window also gets a menu of its own (Window: Close this
+// window, Reset zoom), next to the application menu.
 //
 // On macOS watch the console for "PhotinoX:menu:" lines coming from the native
 // layer (menu creation timing, whether NSApp existed) and check the menu bar:
@@ -18,8 +20,12 @@ internal static class Program
     private static int Main(string[] args)
     {
         var applicationFirst = args.Any(argument => string.Equals(argument, "--app-first", StringComparison.OrdinalIgnoreCase));
+        var windowMenuRequested = args.Any(argument => string.Equals(argument, "--window-menu", StringComparison.OrdinalIgnoreCase));
 
         var scenarioName = applicationFirst ? "application first" : "window first";
+
+        if (windowMenuRequested)
+            scenarioName += " + window menu";
 
         Console.WriteLine($"[menu-demo] scenario: {scenarioName}");
 
@@ -53,6 +59,7 @@ internal static class Program
                         <li>The menu bar has <b>File</b> (Say hello, Quit), <b>View</b> (Reload, Open DevTools) and <b>Help</b> (About, Open documentation).</li>
                         <li><b>About</b> is a role item: macOS opens the standard About panel, Windows shows the system ShellAbout dialog, and no <code>MenuItemInvoked</code> event is raised.</li>
                         <li><b>Say hello</b> and <b>Open documentation</b> are commands: the console prints <code>[menu-demo] invoked '...'</code>.</li>
+                        <li>With <code>--window-menu</code> this window also has its own <b>Window</b> menu (Close this window, Reset zoom): on Windows it replaces this window's menu bar, on macOS its items join the application menu bar, on Linux the menu belongs to this window.</li>
                     </ul>
                     <p><label>Copy me: <input id="source" value="PhotinoX menu demo text"></label></p>
                     <p><label>Paste here: <input id="target"></label></p>
@@ -146,6 +153,19 @@ internal static class Program
 
         application.MainMenu = menu;
         Console.WriteLine("[menu-demo] application menu assigned: File, View, Help (About is a role item)");
+
+        if (windowMenuRequested)
+        {
+            // A window menu belongs to one window: the same tree can be shared by several windows or
+            // stay with a single one. Windows replaces that window's menu bar with it, macOS adds the
+            // items to the application menu bar, Linux attaches it to this window.
+            var windowSection = PhotinoMenuItem.Submenu("window-section", "Window");
+            windowSection.Items.Add(PhotinoMenuItem.Command("window-close", "Close this window", PhotinoMenuItemRole.CloseWindow));
+            windowSection.Items.Add(PhotinoMenuItem.Command("window-zoom-reset", "Reset zoom", PhotinoMenuItemRole.ResetZoom));
+
+            window.Menu = new PhotinoMenu().AddSubmenu(windowSection);
+            Console.WriteLine("[menu-demo] window menu assigned: Window (Close this window, Reset zoom)");
+        }
 
         Console.WriteLine("[menu-demo] calling application.Run(window)");
 
