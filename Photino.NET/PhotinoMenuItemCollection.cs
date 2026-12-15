@@ -129,8 +129,8 @@ public sealed class PhotinoMenuItemCollection : IReadOnlyList<PhotinoMenuItem>
     /// </summary>
     /// <remarks>
     /// Freezing is idempotent: calling it again does nothing. Item values such as
-    /// <see cref="PhotinoMenuItem.Enabled"/>, <see cref="PhotinoMenuItem.Checked"/> or
-    /// <see cref="PhotinoMenuItem.Shortcut"/> are not affected.
+    /// <see cref="PhotinoMenuItem.Enabled"/> and <see cref="PhotinoMenuItem.Checked"/> are not affected;
+    /// <see cref="PhotinoMenuItem.Shortcut"/> belongs to the structure and is fixed when the menu is applied.
     /// </remarks>
     public void Freeze()
     {

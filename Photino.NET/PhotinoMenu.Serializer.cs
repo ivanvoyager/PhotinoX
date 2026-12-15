@@ -27,39 +27,34 @@ internal static class PhotinoMenuSerializer
     }
 
     /// <summary>
-    /// One entry of the flattened menu tree: the source item, the position of its parent and the assigned command identifier.
+    /// One entry of the flattened menu tree: the source item, the position of its parent and the command index inside the tree.
     /// </summary>
-    private readonly record struct MenuNode(PhotinoMenuItem Item, int ParentIndex, int CommandId);
+    private readonly record struct MenuNode(PhotinoMenuItem Item, int ParentIndex, int CommandIndex);
+
+    /// <summary>Maximum number of commands one tree can carry; the low 12 bits of a command identifier hold the index.</summary>
+    private const int MaxCommandsPerMenu = 4095;
+    internal const int GenerationCount = 15;
+
+    private static int s_nextGeneration;
 
     /// <summary>
-    /// Hands out command identifiers in flattening order and, only when the menu is really serialized, records
-    /// which item each identifier belongs to. Validation passes <see langword="null"/> and pays for a counter only.
+    /// Hands out the next tree generation in the cyclic range 1..15. One counter for the whole
+    /// process keeps the command identifiers of different trees apart under one application.
     /// </summary>
-    /// <param name="commandIds">Map to fill, or <see langword="null"/> when only validation runs.</param>
-    private ref struct CommandIdGenerator(Dictionary<int, PhotinoMenuItem>? commandIds)
+    private static int NextGeneration()
     {
-        /// <summary>Number of identifiers handed out so far.</summary>
-        internal int Count { get; private set; }
-
-        /// <summary>Filled map, or <see langword="null"/> when only validation runs.</summary>
-        internal readonly Dictionary<int, PhotinoMenuItem>? CommandIds => commandIds;
-
-        /// <summary>
-        /// Returns the next identifier and, when a map is present, records the item under it.
-        /// </summary>
-        /// <param name="item">Item that receives the new command identifier.</param>
-        internal int Next(PhotinoMenuItem item)
+        while (true)
         {
-            Count++;
+            int current = Volatile.Read(ref s_nextGeneration);
+            int next = current >= GenerationCount ? 1 : current + 1;
 
-            commandIds?.Add(Count, item);
-
-            return Count;
+            if (Interlocked.CompareExchange(ref s_nextGeneration, next, current) == current)
+                return next;
         }
     }
 
     /// <summary>
-    /// Validates the tree without touching native memory; an invalid tree throws before any menu change.
+    /// Validates the tree without allocating native memory; an invalid tree throws before any menu change.
     /// </summary>
     /// <param name="menu">Menu to validate; <see langword="null"/> is valid and means no menu.</param>
     /// <exception cref="ArgumentException">The tree is structurally invalid.</exception>
@@ -90,13 +85,22 @@ internal static class PhotinoMenuSerializer
         var nodes = new List<MenuNode>(menu.Items.Count);
         var identifiers = new HashSet<string>(StringComparer.Ordinal);
         var visited = new HashSet<PhotinoMenuItem>(ReferenceEqualityComparer.Instance);
-        var commandIds = new CommandIdGenerator(allocate ? new Dictionary<int, PhotinoMenuItem>() : null);
+        int commandCount = 0;
 
-        AddItems(menu.Items, parentIndex: -1, nodes, identifiers, visited, ref commandIds);
+        AddItems(menu.Items, parentIndex: -1, nodes, identifiers, visited, ref commandCount);
 
         if (!allocate)
             return new SerializedMenu(IntPtr.Zero, 0, null, []);
 
+        // Assign the generation only after the tree passed validation, so an invalid tree does not consume one.
+        var generation = menu.Generation;
+        if (generation == 0)
+        {
+            generation = NextGeneration();
+            menu.SetGeneration(generation);
+        }
+
+        var commandIds = new Dictionary<int, PhotinoMenuItem>(commandCount);
         var size = Marshal.SizeOf<PhotinoMenuItemNativeParameters>();
         var items = Marshal.AllocCoTaskMem(size * nodes.Count);
         var strings = new List<IntPtr>(nodes.Count * 2);
@@ -112,12 +116,18 @@ internal static class PhotinoMenuSerializer
                 var node = nodes[index];
                 var item = node.Item;
                 var separator = item.Type == PhotinoMenuItemType.Separator;
+                var commandId = separator ? 0 : (generation << 12) | node.CommandIndex;
+
+                item.CommandId = commandId;
+
+                if (!separator)
+                    commandIds.Add(commandId, item);
 
                 var parameters = new PhotinoMenuItemNativeParameters
                 {
                     Size = size,
                     AbiVersion = PhotinoMenuItemNativeParameters.NativeAbiVersion,
-                    CommandId = node.CommandId,
+                    CommandId = commandId,
                     ParentIndex = node.ParentIndex,
                     Id = separator ? IntPtr.Zero : CopyUtf8(item.Id, strings),
                     Text = separator ? IntPtr.Zero : CopyUtf8(item.Text!, strings),
@@ -138,11 +148,11 @@ internal static class PhotinoMenuSerializer
             throw;
         }
 
-        return new SerializedMenu(items, nodes.Count, commandIds.CommandIds, strings);
+        return new SerializedMenu(items, nodes.Count, commandIds, strings);
     }
 
     /// <summary>
-    /// Appends the items to the flat list: assigns command identifiers, rejects structurally invalid trees and
+    /// Appends the items to the flat list: assigns command indices, rejects structurally invalid trees and
     /// recurses into submenus, so a parent always precedes its children.
     /// </summary>
     /// <param name="items">Siblings to append, in display order.</param>
@@ -150,7 +160,7 @@ internal static class PhotinoMenuSerializer
     /// <param name="nodes">Flat list accumulated so far; new nodes are appended to it.</param>
     /// <param name="identifiers">Identifiers already used, checked for uniqueness across the whole tree.</param>
     /// <param name="visited">Items already flattened, so a cycle or a reused item is rejected instead of recursing forever.</param>
-    /// <param name="commandIds">Identifier generator; records the item only when a map is present.</param>
+    /// <param name="commandCount">Number of commands assigned so far.</param>
     /// <exception cref="ArgumentNullException">The collection contains a <see langword="null"/> item.</exception>
     /// <exception cref="ArgumentException">
     /// An item violates the menu contract, for example a duplicated identifier, an item that appears twice in the
@@ -162,7 +172,7 @@ internal static class PhotinoMenuSerializer
         List<MenuNode> nodes,
         HashSet<string> identifiers,
         HashSet<PhotinoMenuItem> visited,
-        ref CommandIdGenerator commandIds)
+        ref int commandCount)
     {
         foreach (var item in items)
         {
@@ -192,9 +202,7 @@ internal static class PhotinoMenuSerializer
             if (string.IsNullOrWhiteSpace(item.Text))
                 throw new ArgumentException($"The menu item '{item.Id}' requires a title.", nameof(items));
 
-            var container = item.Role is PhotinoMenuItemRole.AppMenu or PhotinoMenuItemRole.WindowMenu or PhotinoMenuItemRole.HelpMenu;
-
-            if (container)
+            if (item.Role.IsContainer)
             {
                 if (item.Type != PhotinoMenuItemType.Submenu || parentIndex != -1)
                     throw new ArgumentException($"The container role of '{item.Id}' requires a top-level submenu.", nameof(items));
@@ -210,13 +218,13 @@ internal static class PhotinoMenuSerializer
                     throw new ArgumentException($"The shortcut of '{item.Id}' requires a key.", nameof(items));
             }
 
-            if (commandIds.Count >= ushort.MaxValue)
+            if (commandCount >= MaxCommandsPerMenu)
                 throw new ArgumentException("The menu contains too many items.", nameof(items));
 
-            nodes.Add(new MenuNode(item, parentIndex, commandIds.Next(item)));
+            nodes.Add(new MenuNode(item, parentIndex, ++commandCount));
 
             if (item.HasItems)
-                AddItems(item.Items, nodes.Count - 1, nodes, identifiers, visited, ref commandIds);
+                AddItems(item.Items, nodes.Count - 1, nodes, identifiers, visited, ref commandCount);
         }
     }
 

@@ -53,7 +53,7 @@ internal static class NativeDelegates
     /// <param name="commandId">Identifier of the invoked command item.</param>
     /// <param name="windowState">Window that reported the command, or <c>IntPtr.Zero</c> for the application menu.</param>
     /// <param name="state">
-    /// Owner context registered with <see cref="NativeMethods.PhotinoApplication_SetMenuItemInvokedCallback"/> and returned unchanged.
+    /// Owner context registered with <see cref="NativeMethods.Photino_SetMenuItemInvokedCallback"/> and returned unchanged.
     /// </param>
     [UnmanagedFunctionPointer(CC)] internal delegate void MenuItemInvokedCallback(int commandId, IntPtr windowState, IntPtr state);
 }

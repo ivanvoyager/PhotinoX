@@ -251,6 +251,25 @@ Assigning a menu validates the whole tree first: every item except a separator n
 
 Roles such as `Copy` or `Quit` are executed by the platform and do not raise `MenuItemInvoked`. Native menus are supported on Windows, macOS and Linux. Shortcuts are translated by the application loop, so they also work while the WebView has focus, unless browser accelerator keys are enabled and consume the same combination first. On macOS a shortcut may collide with the standard application menu: Command+H is Hide and Command+Q is Quit, and AppKit clears the duplicate on the custom item, so avoid these combinations — the example above uses Shift for that reason.
 
+### Menu runtime state
+
+Changing `Enabled`, `Checked` or `Text` on an item of an applied menu updates the native menu in place; on a detached item the model changes only. The model is the source of truth: for an applied item the native call happens first and the model changes after it succeeds. Container roles reject state changes, and on macOS the enabled state of AppKit roles belongs to the responder chain, so changing it throws. State belongs to the menu tree and is shared by every host the tree is applied to; a partial failure across several hosts is not rolled back.
+
+Applying a menu freezes the tree structure: the item collection rejects adds, inserts, removals and clears, while `Enabled`, `Checked` and `Text` remain editable. `Shortcut` is part of the structure and cannot be changed after the menu is applied; to change the structure or a shortcut, build a new tree. A menu has at most 4095 command items.
+
+```csharp
+application.MainMenu = menu;
+
+if (menu.TryGetMenuItem("hello", out var hello))
+{
+    hello.Enabled = false;
+    hello.Checked = true;
+    hello.Text = "Hello again";
+}
+```
+
+`PhotinoMenu.TryGetMenuItem(string, out PhotinoMenuItem?)` and `PhotinoMenu.FindMenuItem(string)` look up an item by its identifier on any level of the tree; `PhotinoMenuItemCollection.FindMenuItem(string)` does the same on a single collection. A null identifier throws `ArgumentNullException`; an empty identifier or a missing item returns `false` or `null`. The `IsKnown`, `IsContainer`, `IsFramework` and `IsSupported` extension properties on `PhotinoMenuItemRole` come from the native role metadata, loaded once per process, and report whether the native library recognizes the role, classify it, and report whether the current platform executes the role's action.
+
 ### Custom schemes and startup content
 
 Custom scheme registration is stricter and more predictable. Scheme names are validated, and reserved schemes such as `http`, `https`, and `file` are rejected.

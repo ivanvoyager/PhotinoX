@@ -10,4 +10,10 @@
     <ProjectReference Include="..\..\Photino.NET\PhotinoX.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="wwwroot\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

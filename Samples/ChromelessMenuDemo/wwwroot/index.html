@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PhotinoX Chromeless Menu Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="grip Top" data-edge="Top"></div>
+    <div class="grip Bottom" data-edge="Bottom"></div>
+    <div class="grip Left" data-edge="Left"></div>
+    <div class="grip Right" data-edge="Right"></div>
+    <div class="grip TopLeft" data-edge="TopLeft"></div>
+    <div class="grip TopRight" data-edge="TopRight"></div>
+    <div class="grip BottomLeft" data-edge="BottomLeft"></div>
+    <div class="grip BottomRight" data-edge="BottomRight"></div>
+
+    <div id="titlebar">
+        <span class="title">PhotinoX Chromeless Menu Demo &mdash; drag me</span>
+        <button id="min" title="Minimize" type="button">&#8211;</button>
+        <button id="max" title="Maximize" type="button">&#9744;</button>
+        <button class="close" id="close" title="Close" type="button">&#10005;</button>
+    </div>
+
+    <main>
+        <header>
+            <div class="eyebrow">PhotinoX</div>
+            <h1>Chromeless window with a native menu</h1>
+            <p>
+                The custom title bar and resize grips belong to the web view. On Linux the native
+                <code>GtkMenuBar</code> sits above the web view and is not a drag handle.
+            </p>
+        </header>
+
+        <section class="card">
+            <h2>Try the menu</h2>
+            <p>Use <b>View &rarr; Show Status</b> or the button below; both update the same native menu item.</p>
+            <div class="button-row">
+                <button type="button" id="toggle-status">Toggle status panel</button>
+                <button type="button" id="say-hello">Say hello</button>
+            </div>
+        </section>
+
+        <section class="status-panel card" id="status-panel">
+            <div class="log-header">
+                <h2>Status</h2>
+                <button type="button" class="secondary" id="clear-log">Clear</button>
+            </div>
+            <p id="status-line">Show status: yes</p>
+            <pre id="log"></pre>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
