@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "ChromelessMenuDemo": {
+      "commandName": "Project",
+      "debugEngines": "managed,native"
+    }
+  }
+}

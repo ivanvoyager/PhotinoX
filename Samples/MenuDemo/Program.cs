@@ -1,178 +1,409 @@
+using System.Text.Json;
+
 using Photino.NET;
 
 namespace MenuDemo;
 
-// Native menu demo.
-//
-// Default scenario: the window is created and SHOWN manually before the application
-// exists, then application.Run(window) starts the app.
-// With "--app-first" the application is created first and the window is shown by
-// application.Run(window) — the natural order for a real app.
-// With "--window-menu" this window also gets a menu of its own (Window: Close this
-// window, Reset zoom), next to the application menu.
-//
-// On macOS watch the console for "PhotinoX:menu:" lines coming from the native
-// layer (menu creation timing, whether NSApp existed) and check the menu bar:
-// Edit (Cut/Copy/Paste/Select All), Window, Quit "PhotinoX Menu demo".
 internal static class Program
 {
     [STAThread]
-    private static int Main(string[] args)
+    private static int Main()
     {
-        var applicationFirst = args.Any(argument => string.Equals(argument, "--app-first", StringComparison.OrdinalIgnoreCase));
-        var windowMenuRequested = args.Any(argument => string.Equals(argument, "--window-menu", StringComparison.OrdinalIgnoreCase));
+        var application = new PhotinoApplication
+        {
+            Name = "PhotinoX Menu Demo",
+            ShutdownMode = PhotinoShutdownMode.OnMainWindowClose
+        };
 
-        var scenarioName = applicationFirst ? "application first" : "window first";
+        var mainWindow = new PhotinoWindow();
+        var demo = new MenuDemoController(application, mainWindow);
+        demo.Initialize();
 
-        if (windowMenuRequested)
-            scenarioName += " + window menu";
+        return application.Run(mainWindow);
+    }
+}
 
-        Console.WriteLine($"[menu-demo] scenario: {scenarioName}");
+internal sealed class MenuDemoController
+{
+    private const string NewWindowId = "new-window";
+    private const string NewWindowOwnMenuId = "new-window-own-menu";
+    private const string CloseChildId = "close-child-window";
+    private const string DetailsPanelId = "details-panel";
+    private const string SayHelloId = "say-hello";
+    private const string DemoInfoId = "demo-info";
+    private const string OwnSayHelloId = "own-say-hello";
 
-        PhotinoApplication? application = null;
+    private readonly PhotinoApplication _application;
+    private readonly PhotinoWindow _mainWindow;
+    private readonly List<PhotinoWindow> _children = [];
+    private readonly HashSet<PhotinoWindow> _readyWindows = [];
+    private int _nextWindowId = 2;
+    private bool _detailsVisible = true;
+    private bool _helloEnabled = true;
+    private string _helloText = "Say hello";
 
-        var window = new PhotinoWindow();
+    public MenuDemoController(PhotinoApplication application, PhotinoWindow mainWindow)
+    {
+        _application = application;
+        _mainWindow = mainWindow;
+    }
 
+    public void Initialize()
+    {
+        _application.MainMenu = BuildApplicationMenu();
+        _application.MenuItemInvoked += OnMenuItemInvoked;
+
+        ConfigureWindow(_mainWindow, "PhotinoX Menu Demo — Main", 1, isMain: true, hasOwnMenu: false);
+    }
+
+    private PhotinoMenu BuildApplicationMenu()
+    {
+        var primary = PhotinoMenuShortcutModifiers.Primary;
+
+        var file = PhotinoMenuItem.Submenu("file", "File");
+        file.Items.Add(PhotinoMenuItem.Command(NewWindowId, "New Window", shortcut: new PhotinoMenuShortcut("N", primary)));
+        file.Items.Add(PhotinoMenuItem.Command(NewWindowOwnMenuId, "New Window with Own Menu", shortcut: new PhotinoMenuShortcut("N", primary | PhotinoMenuShortcutModifiers.Shift)));
+        file.Items.Add(PhotinoMenuItem.Separator());
+        file.Items.Add(PhotinoMenuItem.Command(SayHelloId, _helloText, shortcut: new PhotinoMenuShortcut("H", primary | PhotinoMenuShortcutModifiers.Shift)));
+        file.Items.Add(PhotinoMenuItem.Separator());
+        file.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
+
+        var edit = PhotinoMenuItem.Submenu("edit", "Edit");
+        edit.Items.Add(PhotinoMenuItem.Command("edit-undo", RoleText("Undo", PhotinoMenuItemRole.Undo), PhotinoMenuItemRole.Undo));
+        edit.Items.Add(PhotinoMenuItem.Command("edit-redo", RoleText("Redo", PhotinoMenuItemRole.Redo), PhotinoMenuItemRole.Redo));
+        edit.Items.Add(PhotinoMenuItem.Separator());
+        edit.Items.Add(PhotinoMenuItem.Command("edit-cut", RoleText("Cut", PhotinoMenuItemRole.Cut), PhotinoMenuItemRole.Cut));
+        edit.Items.Add(PhotinoMenuItem.Command("edit-copy", RoleText("Copy", PhotinoMenuItemRole.Copy), PhotinoMenuItemRole.Copy));
+        edit.Items.Add(PhotinoMenuItem.Command("edit-paste", RoleText("Paste", PhotinoMenuItemRole.Paste), PhotinoMenuItemRole.Paste));
+        edit.Items.Add(PhotinoMenuItem.Command("edit-delete", RoleText("Delete", PhotinoMenuItemRole.Delete), PhotinoMenuItemRole.Delete));
+        edit.Items.Add(PhotinoMenuItem.Command("edit-select-all", RoleText("Select All", PhotinoMenuItemRole.SelectAll), PhotinoMenuItemRole.SelectAll));
+
+        var view = PhotinoMenuItem.Submenu("view", "View");
+        view.Items.Add(PhotinoMenuItem.Command("reload", "Reload", PhotinoMenuItemRole.Reload));
+        view.Items.Add(PhotinoMenuItem.Command("dev-tools", RoleText("Open DevTools", PhotinoMenuItemRole.OpenDevTools), PhotinoMenuItemRole.OpenDevTools));
+        view.Items.Add(PhotinoMenuItem.Separator());
+        view.Items.Add(PhotinoMenuItem.Command("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn));
+        view.Items.Add(PhotinoMenuItem.Command("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut));
+        view.Items.Add(PhotinoMenuItem.Command("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom));
+        view.Items.Add(PhotinoMenuItem.Separator());
+        view.Items.Add(PhotinoMenuItem.Command("toggle-fullscreen", "Toggle Full Screen", PhotinoMenuItemRole.ToggleFullScreen));
+        view.Items.Add(PhotinoMenuItem.Separator());
+
+        var details = PhotinoMenuItem.Command(DetailsPanelId, "Details Panel");
+        details.Checked = _detailsVisible;
+        view.Items.Add(details);
+
+        var window = PhotinoMenuItem.Submenu("window-menu", "Window", PhotinoMenuItemRole.WindowMenu);
+        var closeChild = PhotinoMenuItem.Command(CloseChildId, "Close Child Window");
+        closeChild.Enabled = false;
+        window.Items.Add(closeChild);
+        window.Items.Add(PhotinoMenuItem.Separator());
+        window.Items.Add(PhotinoMenuItem.Command("window-minimize", "Minimize Window", PhotinoMenuItemRole.MinimizeWindow));
+        window.Items.Add(PhotinoMenuItem.Command("window-maximize", "Maximize Window", PhotinoMenuItemRole.MaximizeWindow));
+        window.Items.Add(PhotinoMenuItem.Command("window-close", "Close Window", PhotinoMenuItemRole.CloseWindow));
+
+        var help = PhotinoMenuItem.Submenu("help-menu", "Help", PhotinoMenuItemRole.HelpMenu);
+        help.Items.Add(PhotinoMenuItem.Command("about", "About PhotinoX Menu Demo", PhotinoMenuItemRole.About));
+        help.Items.Add(PhotinoMenuItem.Command(DemoInfoId, "Demo Info"));
+
+        return new PhotinoMenu()
+            .AddSubmenu(file)
+            .AddSubmenu(edit)
+            .AddSubmenu(view)
+            .AddSubmenu(window)
+            .AddSubmenu(help);
+    }
+
+    private static PhotinoMenu BuildOwnMenu()
+    {
+        var section = PhotinoMenuItem.Submenu("this-window", "This Window", PhotinoMenuItemRole.WindowMenu);
+        section.Items.Add(PhotinoMenuItem.Command(OwnSayHelloId, "Say Hello (own menu)"));
+        section.Items.Add(PhotinoMenuItem.Separator());
+        section.Items.Add(PhotinoMenuItem.Command("own-close", "Close Window", PhotinoMenuItemRole.CloseWindow));
+        section.Items.Add(PhotinoMenuItem.Command("own-reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom));
+
+        return new PhotinoMenu().AddSubmenu(section);
+    }
+
+    private void ConfigureWindow(PhotinoWindow window, string title, int windowId, bool isMain, bool hasOwnMenu)
+    {
         window
-            .SetTitle($"PhotinoX Menu demo — {scenarioName}")
-            .SetSize(820, 560)
+            .SetTitle(title)
+            .SetSize(isMain ? 980 : 800, isMain ? 720 : 620)
             .Center()
-            .LoadString("""
-            <!DOCTYPE html>
-            <html>
-                <head>
-                    <meta charset="utf-8">
-                    <title>PhotinoX Menu demo</title>
-                    <style>
-                        body { font-family: system-ui, sans-serif; margin: 24px; line-height: 1.5; }
-                        h1 { margin-top: 0; }
-                        input, textarea, button { font: inherit; padding: 6px 8px; }
-                        textarea { width: 100%; height: 120px; box-sizing: border-box; }
-                        ul { padding-left: 20px; }
-                        code { background: #f2f2f2; padding: 1px 4px; border-radius: 3px; }
-                    </style>
-                </head>
-                <body>
-                    <h1>PhotinoX native menu demo</h1>
-                    <p>What to check:</p>
-                    <ul>
-                        <li>The menu bar has <b>File</b> (Say hello, Quit), <b>View</b> (Reload, Open DevTools) and <b>Help</b> (About, Open documentation).</li>
-                        <li><b>About</b> is a role item: macOS opens the standard About panel, Windows shows the system ShellAbout dialog, and no <code>MenuItemInvoked</code> event is raised.</li>
-                        <li><b>Say hello</b> and <b>Open documentation</b> are commands: the console prints <code>[menu-demo] invoked '...'</code>.</li>
-                        <li>With <code>--window-menu</code> this window also has its own <b>Window</b> menu (Close this window, Reset zoom): on Windows it replaces this window's menu bar, on macOS its items join the application menu bar, on Linux the menu belongs to this window.</li>
-                    </ul>
-                    <p><label>Copy me: <input id="source" value="PhotinoX menu demo text"></label></p>
-                    <p><label>Paste here: <input id="target"></label></p>
-                    <p><textarea id="notes" placeholder="Paste here with Cmd+V / Ctrl+V"></textarea></p>
-                    <p><button id="send">Send message to .NET</button></p>
-                    <script>
-                        document.getElementById("send").addEventListener("click", () => {
-                            window.external.sendMessage("menu-demo ping");
-                        });
-                    </script>
-                </body>
-            </html>
-            """)
-            .RegisterCreatedHandler((_, _) =>
+            .Load("wwwroot/index.html")
+            .RegisterContentLoadedHandler((sender, _) =>
             {
-                Console.WriteLine($"[menu-demo] window created; window.IsInitialized = {window.IsInitialized}; application = {(application is null ? "null" : "set")}");
+                if (sender is PhotinoWindow loadedWindow)
+                {
+                    _readyWindows.Add(loadedWindow);
+                    SendInit(loadedWindow, windowId, isMain, hasOwnMenu, title);
+                }
             })
-            .RegisterWebMessageReceivedHandler((_, eventArgs) =>
+            .RegisterWebMessageReceivedHandler((sender, eventArgs) =>
             {
-                Console.WriteLine($"[menu-demo] web message: {eventArgs.Message}");
-            })
-            .RegisterClosedHandler((_, _) =>
-            {
-                Console.WriteLine("[menu-demo] window closed");
+                if (sender is PhotinoWindow sourceWindow)
+                    HandleWebMessage(sourceWindow, eventArgs.Message);
             });
+
+        if (!isMain)
+        {
+            window.RegisterClosedHandler((sender, _) =>
+            {
+                if (sender is PhotinoWindow closedWindow)
+                {
+                    _readyWindows.Remove(closedWindow);
+                    OnChildClosed(closedWindow, windowId);
+                }
+            });
+        }
+    }
+
+    private void CreateChildWindow(bool ownMenu)
+    {
+        var windowId = _nextWindowId++;
+        var title = $"PhotinoX Menu Demo — Child #{windowId}";
+        var window = new PhotinoWindow(_mainWindow);
+
+        if (ownMenu)
+            window.Menu = BuildOwnMenu();
+
+        ConfigureWindow(window, title, windowId, isMain: false, hasOwnMenu: ownMenu);
+        _children.Add(window);
+
+        UpdateMenuState();
+        window.Show();
+        BroadcastState();
+        BroadcastLog($"Child window #{windowId} opened ({(ownMenu ? "own" : "shared")} menu).");
+    }
+
+    private void OnChildClosed(PhotinoWindow window, int windowId)
+    {
+        if (!_children.Remove(window))
+            return;
+
+        if (_application.IsShuttingDown)
+            return;
+
+        UpdateMenuState();
+        BroadcastState();
+        BroadcastLog($"Child window #{windowId} closed.");
+    }
+
+    private void OnMenuItemInvoked(object? sender, PhotinoMenuItemInvokedEventArgs eventArgs)
+    {
+        var source = eventArgs.Window;
+        var sourceLabel = source is null ? "application menu" : $"window '{source.Title}'";
+
+        BroadcastLog($"Menu '{eventArgs.ItemId}' invoked from {sourceLabel}.");
+
+        switch (eventArgs.ItemId)
+        {
+            case NewWindowId:
+                CreateChildWindow(ownMenu: false);
+                break;
+
+            case NewWindowOwnMenuId:
+                CreateChildWindow(ownMenu: true);
+                break;
+
+            case CloseChildId:
+                CloseChildWindow(source);
+                break;
+
+            case DetailsPanelId:
+                ToggleDetailsPanel();
+                break;
+
+            case SayHelloId:
+                BroadcastLog("Say hello!");
+                break;
+
+            case DemoInfoId:
+                BroadcastLog("Application menus are shared by every window without its own menu; a window menu overrides it.");
+                break;
+
+            case OwnSayHelloId:
+                BroadcastLog("Say hello from a window-specific menu.");
+                break;
+
+            default:
+                BroadcastLog($"No demo action for '{eventArgs.ItemId}'.");
+                break;
+        }
+    }
+
+    private void HandleWebMessage(PhotinoWindow sourceWindow, string message)
+    {
+        switch (message)
+        {
+            case "new-window":
+                CreateChildWindow(ownMenu: false);
+                break;
+
+            case "new-window-own-menu":
+                CreateChildWindow(ownMenu: true);
+                break;
+
+            case "close-child":
+                CloseChildWindow(sourceWindow);
+                break;
+
+            case "toggle-details":
+                ToggleDetailsPanel();
+                break;
+
+            case "toggle-hello-enabled":
+                ToggleHelloEnabled();
+                break;
+
+            case "rename-hello":
+                ToggleHelloText();
+                break;
+
+            case "say-hello":
+                BroadcastLog("Say hello!");
+                break;
+
+            default:
+                BroadcastLog($"Unknown web command '{message}'.");
+                break;
+        }
+    }
+
+    private void CloseChildWindow(PhotinoWindow? sourceWindow)
+    {
+        var target = sourceWindow is not null && _children.Contains(sourceWindow)
+            ? sourceWindow
+            : _children.LastOrDefault(child => !child.IsClosed);
+
+        if (target is null)
+        {
+            BroadcastLog("No child windows to close.");
+            return;
+        }
+
+        target.Close();
+    }
+
+    private void ToggleDetailsPanel()
+    {
+        _detailsVisible = !_detailsVisible;
+        SetMenuItem(DetailsPanelId, item => item.Checked = _detailsVisible);
+        BroadcastState();
+        BroadcastLog($"Details panel {(_detailsVisible ? "shown" : "hidden")}.");
+    }
+
+    private void ToggleHelloEnabled()
+    {
+        _helloEnabled = !_helloEnabled;
+        SetMenuItem(SayHelloId, item => item.Enabled = _helloEnabled);
+        BroadcastState();
+        BroadcastLog($"Say hello {(_helloEnabled ? "enabled" : "disabled")}.");
+    }
+
+    private void ToggleHelloText()
+    {
+        _helloText = _helloText == "Say hello" ? "Say hello (renamed)" : "Say hello";
+        SetMenuItem(SayHelloId, item => item.Text = _helloText);
+        BroadcastState();
+        BroadcastLog($"Say hello text changed to '{_helloText}'.");
+    }
+
+    private static string RoleText(string text, PhotinoMenuItemRole role)
+        => role.IsSupported ? text : $"{text} (Unsupported)";
+
+    private void UpdateMenuState()
+    {
+        var hasChildren = _children.Any(child => !child.IsClosed);
+        SetMenuItem(CloseChildId, item => item.Enabled = hasChildren);
+    }
+
+    private void SetMenuItem(string id, Action<PhotinoMenuItem> update)
+    {
+        if (_application.MainMenu is { } menu && menu.TryGetMenuItem(id, out var item))
+            update(item);
+    }
+
+    private void SendInit(PhotinoWindow window, int windowId, bool isMain, bool hasOwnMenu, string title)
+    {
+        Send(window, JsonSerializer.Serialize(new
+        {
+            type = "init",
+            windowId,
+            isMain,
+            hasOwnMenu,
+            title
+        }));
+
+        SendStateTo(window);
+    }
+
+    private void BroadcastState()
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            type = "state",
+            detailsVisible = _detailsVisible,
+            helloEnabled = _helloEnabled,
+            helloText = _helloText,
+            closeChildEnabled = _children.Any(child => !child.IsClosed),
+            windowCount = 1 + _children.Count(child => !child.IsClosed),
+            childCount = _children.Count(child => !child.IsClosed)
+        });
+
+        foreach (var window in OpenWindows())
+            Send(window, payload);
+    }
+
+    private void SendStateTo(PhotinoWindow window)
+    {
+        Send(window, JsonSerializer.Serialize(new
+        {
+            type = "state",
+            detailsVisible = _detailsVisible,
+            helloEnabled = _helloEnabled,
+            helloText = _helloText,
+            closeChildEnabled = _children.Any(child => !child.IsClosed),
+            windowCount = 1 + _children.Count(child => !child.IsClosed),
+            childCount = _children.Count(child => !child.IsClosed)
+        }));
+    }
+
+    private void BroadcastLog(string message)
+    {
+        Console.WriteLine($"[menu-demo] {message}");
+
+        var payload = JsonSerializer.Serialize(new { type = "log", message });
+
+        foreach (var window in OpenWindows())
+            Send(window, payload);
+    }
+
+    private IEnumerable<PhotinoWindow> OpenWindows()
+    {
+        if (!_mainWindow.IsClosed)
+            yield return _mainWindow;
+
+        foreach (var child in _children)
+        {
+            if (!child.IsClosed)
+                yield return child;
+        }
+    }
+
+    private void Send(PhotinoWindow window, string payload)
+    {
+        if (window.IsClosed || !window.IsInitialized || !_readyWindows.Contains(window))
+            return;
 
         try
         {
-            if (applicationFirst)
-            {
-                application = new PhotinoApplication();
-                Console.WriteLine("[menu-demo] 2. PhotinoApplication created");
-                Console.WriteLine("[menu-demo] 3. the window is shown by application.Run(window), not by Show()");
-            }
-            else
-            {
-                Console.WriteLine("[menu-demo] 2. calling window.Show() (no PhotinoApplication yet)");
-                window.Show();
-                Console.WriteLine($"[menu-demo] 3. window.Show() returned; IsInitialized = {window.IsInitialized}");
-
-                // Showing a window touches PhotinoApplication.Current, so the
-                // application is created as a side effect of window creation.
-                // A second explicit instance is not allowed.
-                application = PhotinoApplication.Current;
-                Console.WriteLine("[menu-demo] 4. PhotinoApplication.Current reused (auto-created while showing the window)");
-            }
+            window.SendWebMessage(payload);
         }
         catch (Exception exception)
         {
-            Console.WriteLine("[menu-demo] failed to create window/application:");
-            Console.WriteLine(exception);
-            return 1;
+            Console.WriteLine($"[menu-demo] failed to send a message: {exception.Message}");
         }
-
-        application
-            .SetName("PhotinoX Menu demo")
-            .SetShutdownMode(PhotinoShutdownMode.OnMainWindowClose)
-            .RegisterStartupHandler((_, _) =>
-            {
-                Console.WriteLine($"[menu-demo] 5. startup, application.Windows.Count = {application.Windows.Count}");
-            })
-            .RegisterExitHandler((_, eventArgs) =>
-            {
-                Console.WriteLine($"[menu-demo] 6. exit, code = {eventArgs.ApplicationExitCode}");
-            });
-
-        var fileMenu = PhotinoMenuItem.Submenu("file", "File");
-        // Shift is required: a bare Command+H belongs to the Hide item that macOS puts into the
-        // application menu, and AppKit clears the duplicate on our item.
-        fileMenu.Items.Add(PhotinoMenuItem.Command(
-            "say-hello",
-            "Say hello",
-            shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary | PhotinoMenuShortcutModifiers.Shift)));
-        fileMenu.Items.Add(PhotinoMenuItem.Separator());
-        fileMenu.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
-
-        var viewMenu = PhotinoMenuItem.Submenu("view", "View");
-        viewMenu.Items.Add(PhotinoMenuItem.Command("reload", "Reload", PhotinoMenuItemRole.Reload));
-        viewMenu.Items.Add(PhotinoMenuItem.Command("dev-tools", "Open DevTools", PhotinoMenuItemRole.OpenDevTools));
-
-        var helpMenu = PhotinoMenuItem.Submenu("help", "Help", PhotinoMenuItemRole.HelpMenu);
-        helpMenu.Items.Add(PhotinoMenuItem.Command("about", "About PhotinoX Menu demo", PhotinoMenuItemRole.About));
-        helpMenu.Items.Add(PhotinoMenuItem.Command("docs", "Open documentation"));
-
-        var menu = new PhotinoMenu();
-        menu.AddSubmenu(fileMenu);
-        menu.AddSubmenu(viewMenu);
-        menu.AddSubmenu(helpMenu);
-
-        int counter = 0;
-
-        application.MenuItemInvoked += (_, eventArgs) =>
-            Console.WriteLine(
-                $"[menu-demo #{counter++}] invoked '{eventArgs.ItemId}' from {(eventArgs.Window is null ? "the application menu" : "a window menu")}");
-
-        application.MainMenu = menu;
-        Console.WriteLine("[menu-demo] application menu assigned: File, View, Help (About is a role item)");
-
-        if (windowMenuRequested)
-        {
-            // A window menu belongs to one window: the same tree can be shared by several windows or
-            // stay with a single one. Windows replaces that window's menu bar with it, macOS adds the
-            // items to the application menu bar, Linux attaches it to this window.
-            var windowSection = PhotinoMenuItem.Submenu("window-section", "Window");
-            windowSection.Items.Add(PhotinoMenuItem.Command("window-close", "Close this window", PhotinoMenuItemRole.CloseWindow));
-            windowSection.Items.Add(PhotinoMenuItem.Command("window-zoom-reset", "Reset zoom", PhotinoMenuItemRole.ResetZoom));
-
-            window.Menu = new PhotinoMenu().AddSubmenu(windowSection);
-            Console.WriteLine("[menu-demo] window menu assigned: Window (Close this window, Reset zoom)");
-        }
-
-        Console.WriteLine("[menu-demo] calling application.Run(window)");
-
-        return application.Run(window);
     }
 }

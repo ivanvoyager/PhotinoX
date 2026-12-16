@@ -47,15 +47,114 @@ public enum PhotinoMenuItemRole
     CloseWindow = 15,
     ToggleFullScreen = 16,
 
+    // Framework
+
     Reload = 17,
     OpenDevTools = 18,
     ZoomIn = 19,
     ZoomOut = 20,
     ResetZoom = 21,
+    MaximizeWindow = 22,
+
+    // Container
 
     AppMenu = 100,
     WindowMenu = 101,
     HelpMenu = 102,
+}
+
+/// <summary>
+/// Classification bits of a menu role returned by the native layer.
+/// </summary>
+[Flags]
+internal enum PhotinoMenuItemRoleFlags : uint
+{
+    None = 0,
+    Known = 1u << 0,
+    Supported = 1u << 1,
+    Container = 1u << 2,
+    Framework = 1u << 3,
+}
+
+/// <summary>
+/// Provides extension members for <see cref="PhotinoMenuItemRole"/>.
+/// </summary>
+public static class PhotinoMenuItemRoleExtensions
+{
+    extension(PhotinoMenuItemRole role)
+    {
+        /// <summary>
+        /// Gets a value indicating whether the native library recognizes the role value.
+        /// </summary>
+        /// <remarks>
+        /// All roles defined by the managed enum are known to the matching native version. A role from a newer
+        /// wrapper or an invalid numeric value returns <see langword="false"/>.
+        /// </remarks>
+        public bool IsKnown => RoleSupportCache.HasFlag(role, PhotinoMenuItemRoleFlags.Known);
+
+        /// <summary>
+        /// Gets a value indicating whether the current platform can execute the role's action.
+        /// </summary>
+        /// <remarks>
+        /// The answer comes from the native layer, so platform capabilities stay in one place. Container
+        /// roles are not platform actions and return <see langword="true"/>; use the IsContainer property
+        /// to classify them. Invalid role values return <see langword="false"/>.
+        /// </remarks>
+        public bool IsSupported => RoleSupportCache.HasFlag(role, PhotinoMenuItemRoleFlags.Supported);
+
+        /// <summary>
+        /// Gets a value indicating whether the role marks the top-level application, window or help menu container.
+        /// </summary>
+        /// <remarks>The classification comes from the native role metadata, loaded once per process.</remarks>
+        public bool IsContainer => RoleSupportCache.HasFlag(role, PhotinoMenuItemRoleFlags.Container);
+
+        /// <summary>
+        /// Gets a value indicating whether PhotinoX executes the role itself instead of the platform.
+        /// </summary>
+        /// <remarks>The classification comes from the native role metadata, loaded once per process.</remarks>
+        public bool IsFramework => RoleSupportCache.HasFlag(role, PhotinoMenuItemRoleFlags.Framework);
+    }
+
+    /// <summary>
+    /// Loads role flags once on first use and keeps them in a compact lookup table indexed by role value.
+    /// </summary>
+    private static class RoleSupportCache
+    {
+        private static readonly PhotinoMenuItemRoleFlags[] RoleFlags;
+
+        static RoleSupportCache()
+        {
+            var roles = Enum.GetValues<PhotinoMenuItemRole>();
+            var rawFlags = new PhotinoMenuItemRoleFlags[roles.Length];
+            var max = 0;
+
+            foreach (var role in roles)
+                max = Math.Max(max, (int)role);
+
+            unsafe
+            {
+                fixed (PhotinoMenuItemRole* rolesPointer = roles)
+                fixed (PhotinoMenuItemRoleFlags* flagsPointer = rawFlags)
+                {
+                    if (!NativeMethods.Photino_GetMenuItemRoleFlags(rolesPointer, roles.Length, flagsPointer))
+                        throw new InvalidOperationException("The native menu role metadata query failed.");
+                }
+            }
+
+            var flagsByRole = new PhotinoMenuItemRoleFlags[max + 1];
+
+            for (var index = 0; index < roles.Length; index++)
+                flagsByRole[(int)roles[index]] = rawFlags[index];
+
+            RoleFlags = flagsByRole;
+        }
+
+        internal static bool HasFlag(PhotinoMenuItemRole role, PhotinoMenuItemRoleFlags flag)
+        {
+            var index = (int)role;
+            return (uint)index < (uint)RoleFlags.Length && (RoleFlags[index] & flag) != 0;
+        }
+    }
 }
 
 /// <summary>

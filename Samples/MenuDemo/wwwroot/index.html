@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PhotinoX Native Menu Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main>
+        <header>
+            <div>
+                <div class="eyebrow">PhotinoX</div>
+                <h1>Native Menu Demo</h1>
+                <p id="window-summary">Loading window…</p>
+            </div>
+        </header>
+
+        <section class="actions-grid">
+            <article class="card">
+                <h2>Windows</h2>
+                <p>Windows without their own menu inherit the application menu.</p>
+                <div class="button-row">
+                    <button type="button" data-command="new-window">New window</button>
+                    <button type="button" data-command="new-window-own-menu">New window with own menu</button>
+                    <button type="button" data-command="close-child" id="close-child">Close child window</button>
+                </div>
+            </article>
+
+            <article class="card">
+                <h2>Shared runtime state</h2>
+                <p>Every window shows the same menu tree; changing state here updates all of them.</p>
+                <div class="button-row">
+                    <button type="button" data-command="toggle-details">Toggle details panel</button>
+                    <button type="button" data-command="toggle-hello-enabled">Toggle "Say hello" enabled</button>
+                    <button type="button" data-command="rename-hello">Rename "Say hello"</button>
+                    <button type="button" data-command="say-hello">Invoke "Say hello"</button>
+                </div>
+            </article>
+
+            <article class="card">
+                <h2>Edit menu roles</h2>
+                <p>Roles marked (Unsupported) are created disabled on this platform. macOS executes Edit roles through AppKit; on Windows and Linux the WebView handles cut, copy, paste and selection itself — use the browser shortcuts in this text area.</p>
+                <textarea id="edit-area" rows="3">Native menu roles work with the focused text field.</textarea>
+            </article>
+        </section>
+
+        <section class="details-panel" id="details-panel">
+            <article class="card state-card">
+                <h2>Menu items</h2>
+                <dl class="state-list">
+                    <div><dt>Say hello enabled</dt><dd id="state-hello-enabled">—</dd></div>
+                    <div><dt>Say hello text</dt><dd id="state-hello-text">—</dd></div>
+                    <div><dt>Details panel checked</dt><dd id="state-details-checked">—</dd></div>
+                    <div><dt>Close child enabled</dt><dd id="state-close-child-enabled">—</dd></div>
+                    <div><dt>Windows / children</dt><dd id="state-window-count">—</dd></div>
+                </dl>
+            </article>
+
+            <article class="card log-card">
+                <div class="log-header">
+                    <h2>Events</h2>
+                    <button type="button" class="secondary" id="clear-log">Clear</button>
+                </div>
+                <pre id="log"></pre>
+            </article>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

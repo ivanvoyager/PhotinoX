@@ -44,13 +44,9 @@ public partial class PhotinoWindow
 
     private void ApplyMenu(PhotinoMenu? menu)
     {
-        using var serialized = PhotinoMenuSerializer.Serialize(menu);
-
-        if (!PhotinoWindow_SetMenu(_nativeInstance, serialized.Items, serialized.Count))
-            ThrowWindowMenuRejected();
-
-        _menu = menu;
-        menu?.SetCommandMap(serialized.CommandIds);
+        SetMenu(this, _nativeInstance, _menu, menu,
+            static (window, menu) => window._menu = menu,
+            ThrowWindowMenuRejected);
     }
 
     /// <summary>

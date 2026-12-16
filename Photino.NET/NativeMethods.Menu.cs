@@ -10,12 +10,33 @@ internal static partial class NativeMethods
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.I1)]
-    internal static partial bool PhotinoApplication_SetMainMenu(IntPtr items, int count);
+    internal static partial bool Photino_SetMenu(IntPtr window, IntPtr items, int count);
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.I1)]
-    internal static partial bool PhotinoWindow_SetMenu(IntPtr window, IntPtr items, int count);
+    internal static partial bool Photino_SetMenuItemEnabled(IntPtr window, int commandId, [MarshalAs(UnmanagedType.I1)] bool enabled);
+
+    [LibraryImport(DLL_NAME)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static partial bool Photino_SetMenuItemChecked(IntPtr window, int commandId, [MarshalAs(UnmanagedType.I1)] bool checkedState);
+
+    [LibraryImport(DLL_NAME, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static partial bool Photino_SetMenuItemText(IntPtr window, int commandId, string text);
+
+    [LibraryImport(DLL_NAME)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static partial bool Photino_IsMenuItemRoleSupported(PhotinoMenuItemRole role);
+
+    [LibraryImport(DLL_NAME)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static unsafe partial bool Photino_GetMenuItemRoleFlags(
+        PhotinoMenuItemRole* roles, int roleCount, PhotinoMenuItemRoleFlags* flags);
 
     /// <summary>
     /// Subscribes to menu command invocations; <see langword="null"/> removes the subscription.
@@ -31,5 +52,25 @@ internal static partial class NativeMethods
     /// </remarks>
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PhotinoApplication_SetMenuItemInvokedCallback(MenuItemInvokedCallback? callback, IntPtr state);
+    internal static partial void Photino_SetMenuItemInvokedCallback(MenuItemInvokedCallback? callback, IntPtr state);
+
+    /// <summary>
+    /// Serializes the menu, installs it on the host and updates the menu bookkeeping after the native layer accepts it.
+    /// </summary>
+    internal static void SetMenu<T>(T owner, IntPtr host, PhotinoMenu? oldMenu, PhotinoMenu? newMenu, Action<T, PhotinoMenu?> setter, Action throwMenuRejected)
+    {
+        ArgumentNullException.ThrowIfNull(setter);
+        ArgumentNullException.ThrowIfNull(throwMenuRejected);
+
+        using var serialized = PhotinoMenuSerializer.Serialize(newMenu);
+
+        if (!Photino_SetMenu(host, serialized.Items, serialized.Count))
+            throwMenuRejected();
+
+        oldMenu?.RemoveHost(host);
+
+        setter(owner, newMenu);
+        newMenu?.AddHost(host);
+        newMenu?.MarkApplied(serialized.CommandIds);
+    }
 }

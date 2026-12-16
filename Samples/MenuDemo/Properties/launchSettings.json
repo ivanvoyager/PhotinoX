@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "MenuDemo": {
+      "commandName": "Project",
+      "debugEngines": "managed,native"
+    }
+  }
+}

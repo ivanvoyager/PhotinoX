@@ -2,6 +2,9 @@
 
 namespace Photino.NET;
 
+/// <summary>
+/// Provides extension members for <see cref="PhotinoWindow"/>.
+/// </summary>
 public static class PhotinoWindowExtensions
 {
     extension(PhotinoWindow window)

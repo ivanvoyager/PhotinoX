@@ -66,13 +66,10 @@ public sealed partial class PhotinoApplication
     /// </exception>
     private void ApplyMainMenuCore(PhotinoMenu? menu)
     {
-        using var serialized = PhotinoMenuSerializer.Serialize(menu);
-
-        if (!PhotinoApplication_SetMainMenu(serialized.Items, serialized.Count))
-            ThrowApplicationMenuRejected();
-
-        _mainMenu = menu;
-        menu?.SetCommandMap(serialized.CommandIds);
+        // A null window selects the application menu; a non-null window selects its own menu.
+        SetMenu(this, IntPtr.Zero, _mainMenu, menu,
+            static (application, menu) => application._mainMenu = menu,
+            ThrowApplicationMenuRejected);
     }
 
     /// <summary>
@@ -117,7 +114,7 @@ public sealed partial class PhotinoApplication
     /// </summary>
     /// <param name="commandId">Identifier of the invoked command item.</param>
     /// <param name="windowState">Handle of the window that reported the command, or <see cref="IntPtr.Zero"/> for the application menu.</param>
-    /// <param name="state">Application handle registered with <see cref="NativeMethods.PhotinoApplication_SetMenuItemInvokedCallback"/>; the application is resolved from it.</param>
+    /// <param name="state">Application handle registered with <see cref="NativeMethods.Photino_SetMenuItemInvokedCallback"/>; the application is resolved from it.</param>
     private static void OnMenuItemInvoked(int commandId, IntPtr windowState, IntPtr state)
     {
         if (state == IntPtr.Zero)

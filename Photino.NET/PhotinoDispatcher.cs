@@ -26,6 +26,10 @@ public sealed partial class PhotinoDispatcher
     /// Returns a value that indicates whether the current thread has access to the dispatcher.
     /// </summary>
     /// <returns><c>true</c> if the current thread has dispatcher access; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// Access is granted when the current managed thread is the dispatcher thread bound by window creation
+    /// or when the native application reports dispatcher access for the message-loop thread.
+    /// </remarks>
     public bool CheckAccess()
     {
         int threadId = Volatile.Read(ref _threadId);
@@ -107,7 +111,7 @@ public sealed partial class PhotinoDispatcher
     {
         ArgumentNullException.ThrowIfNull(callback);
 
-        return BeginInvokeNative(callback, state);
+        return BeginInvokeNative(callback, state, onDiscard: null);
     }
 
     /// <summary>
@@ -444,6 +448,7 @@ public sealed partial class PhotinoDispatcher
     /// </exception>
     /// <remarks>
     /// Exceptions thrown by the callback are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
     {
@@ -459,7 +464,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncActionState)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -486,6 +491,7 @@ public sealed partial class PhotinoDispatcher
     /// </exception>
     /// <remarks>
     /// Exceptions thrown by the posted callback are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task PostAsync(SendOrPostCallback callback, object? state, CancellationToken cancellationToken = default)
     {
@@ -501,7 +507,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncState)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -530,6 +536,7 @@ public sealed partial class PhotinoDispatcher
     /// <remarks>
     /// This overload allows callers to pass state explicitly and avoid closure allocations.
     /// Exceptions thrown by the callback are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task InvokeAsync<TState>(Action<TState> callback, TState state, CancellationToken cancellationToken = default)
     {
@@ -545,7 +552,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncActionState<TState>)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -572,6 +579,7 @@ public sealed partial class PhotinoDispatcher
     /// </exception>
     /// <remarks>
     /// Exceptions thrown by the callback are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task<TResult> InvokeAsync<TResult>(Func<TResult> callback, CancellationToken cancellationToken = default)
     {
@@ -587,7 +595,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncFuncState<TResult>)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -617,6 +625,7 @@ public sealed partial class PhotinoDispatcher
     /// <remarks>
     /// This overload allows callers to pass state explicitly and avoid closure allocations.
     /// Exceptions thrown by the callback are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task<TResult> InvokeAsync<TState, TResult>(Func<TState, TResult> callback, TState state, CancellationToken cancellationToken = default)
     {
@@ -632,7 +641,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncFuncState<TState, TResult>)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -657,7 +666,11 @@ public sealed partial class PhotinoDispatcher
     /// Thrown when <paramref name="cancellationToken"/> is canceled.
     /// </exception>
     /// <remarks>
+    /// The callback starts on the dispatcher thread, but only its synchronous prefix is guaranteed to run there.
+    /// Continuations after an <c>await</c> inside the callback follow the callback's own
+    /// await configuration and are not guaranteed to run on the dispatcher thread.
     /// Exceptions thrown by the callback or by the operation it returns are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task InvokeAsync(Func<CancellationToken, ValueTask> callback, CancellationToken cancellationToken = default)
     {
@@ -673,7 +686,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncValueTaskState)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -701,7 +714,11 @@ public sealed partial class PhotinoDispatcher
     /// </exception>
     /// <remarks>
     /// This overload allows callers to pass state explicitly and avoid closure allocations.
+    /// The callback starts on the dispatcher thread, but only its synchronous prefix is guaranteed to run there.
+    /// Continuations after an <c>await</c> inside the callback follow the callback's own
+    /// await configuration and are not guaranteed to run on the dispatcher thread.
     /// Exceptions thrown by the callback or by the operation it returns are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task InvokeAsync<TState>(Func<TState, CancellationToken, ValueTask> callback, TState state, CancellationToken cancellationToken = default)
     {
@@ -717,7 +734,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncValueTaskState<TState>)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -743,7 +760,11 @@ public sealed partial class PhotinoDispatcher
     /// Thrown when <paramref name="cancellationToken"/> is canceled.
     /// </exception>
     /// <remarks>
+    /// The callback starts on the dispatcher thread, but only its synchronous prefix is guaranteed to run there.
+    /// Continuations after an <c>await</c> inside the callback follow the callback's own
+    /// await configuration and are not guaranteed to run on the dispatcher thread.
     /// Exceptions thrown by the callback or by the operation it returns are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task<TResult> InvokeAsync<TResult>(Func<CancellationToken, ValueTask<TResult>> callback, CancellationToken cancellationToken = default)
     {
@@ -759,7 +780,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncValueTaskResultState<TResult>)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -788,7 +809,11 @@ public sealed partial class PhotinoDispatcher
     /// </exception>
     /// <remarks>
     /// This overload allows callers to pass state explicitly and avoid closure allocations.
+    /// The callback starts on the dispatcher thread, but only its synchronous prefix is guaranteed to run there.
+    /// Continuations after an <c>await</c> inside the callback follow the callback's own
+    /// await configuration and are not guaranteed to run on the dispatcher thread.
     /// Exceptions thrown by the callback or by the operation it returns are captured by the returned task.
+    /// If the operation is discarded before it runs, the returned task faults with <see cref="InvalidOperationException"/>.
     /// </remarks>
     public Task<TResult> InvokeAsync<TState, TResult>(Func<TState, CancellationToken, ValueTask<TResult>> callback, TState state, CancellationToken cancellationToken = default)
     {
@@ -804,7 +829,7 @@ public sealed partial class PhotinoDispatcher
         {
             var state = (InvokeAsyncValueTaskResultState<TState, TResult>)value!;
             state.Execute();
-        }, invokeState);
+        }, invokeState, invokeState.Fail);
 
         if (!success)
             invokeState.Fail(CreateFailedException());
@@ -819,8 +844,17 @@ public sealed partial class PhotinoDispatcher
         var handler = UnhandledException;
         if (handler is not null)
         {
-            var args = new UnhandledExceptionEventArgs(exception, false);
-            handler(this, args);
+            try
+            {
+                var args = new UnhandledExceptionEventArgs(exception, false);
+                handler(this, args);
+            }
+            catch (Exception handlerException)
+            {
+                var message = $"Exception during dispatcher exception handling: {handlerException}";
+                Trace.WriteLine(message);
+                Debug.Fail(message);
+            }
         }
 
         TraceUnhandledException(exception);
