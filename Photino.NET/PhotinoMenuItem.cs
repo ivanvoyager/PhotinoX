@@ -37,6 +37,7 @@ public sealed class PhotinoMenuItem
     /// Changing the title of an applied item updates the menu in place. A separator has no title, and an empty title
     /// is rejected.
     /// </remarks>
+    /// <exception cref="InvalidOperationException">The item is a container role.</exception>
     public string? Text
     {
         get => _text;
@@ -56,6 +57,9 @@ public sealed class PhotinoMenuItem
                 _text = value;
                 return;
             }
+
+            if (Role.IsContainer)
+                throw new InvalidOperationException($"The state of the container role '{Id}' cannot be changed.");
 
             var menu = _menu;
             menu.Dispatcher.Invoke(static state =>
