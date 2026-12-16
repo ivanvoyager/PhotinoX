@@ -26,6 +26,7 @@ internal static partial class NativeMethods
     {
         public required SendOrPostCallback Callback;
         public object? State;
+        public Action<Exception>? OnDiscard;
     }
 
     private static readonly InvokeStateCallback s_invokeCallback = OnInvoke;
@@ -264,14 +265,15 @@ internal static partial class NativeMethods
         }
     }
 
-    internal static bool BeginInvokeNative(SendOrPostCallback callback, object? state)
+    internal static bool BeginInvokeNative(SendOrPostCallback callback, object? state, Action<Exception>? onDiscard)
     {
         ArgumentNullException.ThrowIfNull(callback);
 
         var invokeState = new PostInvokeState
         {
             Callback = callback,
-            State = state
+            State = state,
+            OnDiscard = onDiscard
         };
 
         var handle = GCHandle.Alloc(invokeState);
@@ -328,9 +330,29 @@ internal static partial class NativeMethods
         if (state == IntPtr.Zero)
             return;
 
+        var handle = GCHandle.FromIntPtr(state);
+        object? target = handle.Target;
+
         Interlocked.Decrement(ref s_postCount);
         Interlocked.Increment(ref s_discardedInvocationCount);
-        GCHandle.FromIntPtr(state).Free();
+        handle.Free();
+
+        if (target is not PostInvokeState postInvokeState || postInvokeState.OnDiscard is null)
+            return;
+
+        try
+        {
+            postInvokeState.OnDiscard(CreateDiscardedException());
+        }
+        catch (Exception ex)
+        {
+            OnDispatcherUnhandledException(ex);
+        }
+    }
+
+    private static InvalidOperationException CreateDiscardedException()
+    {
+        return new InvalidOperationException("The dispatcher callback was discarded before it ran.");
     }
 
     internal static void OnDispatcherUnhandledException(Exception ex)
