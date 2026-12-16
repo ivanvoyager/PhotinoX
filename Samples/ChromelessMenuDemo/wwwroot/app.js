@@ -64,13 +64,66 @@ titlebar.addEventListener("dblclick", event => {
     send("maximize");
 });
 
+const hasNativeMenuBar = !/Mac/i.test(navigator.platform || navigator.userAgent);
+
+if (hasNativeMenuBar)
+    document.querySelectorAll(".grip.Top").forEach(grip => grip.remove());
+
+function resizeEdgeFor(grip, event) {
+    const corner = 8;
+    let edge = grip.dataset.edge;
+
+    if (edge === "Top" || edge === "Bottom") {
+        if (event.clientX < corner) {
+            if (edge === "Bottom" || !hasNativeMenuBar)
+                edge += "Left";
+        }
+        else if (event.clientX > window.innerWidth - corner) {
+            if (edge === "Bottom" || !hasNativeMenuBar)
+                edge += "Right";
+        }
+    }
+    else if (edge === "Left" || edge === "Right") {
+        if (event.clientY < corner) {
+            if (!hasNativeMenuBar)
+                edge = "Top" + edge;
+        }
+        else if (event.clientY > window.innerHeight - corner) {
+            edge = "Bottom" + edge;
+        }
+    }
+
+    return edge;
+}
+
+function resizeCursorFor(edge) {
+    if (edge === "TopLeft" || edge === "BottomRight")
+        return "nwse-resize";
+
+    if (edge === "TopRight" || edge === "BottomLeft")
+        return "nesw-resize";
+
+    if (edge === "Top" || edge === "Bottom")
+        return "ns-resize";
+
+    return "ew-resize";
+}
+
 document.querySelectorAll(".grip").forEach(grip => {
+    grip.addEventListener("pointermove", event => {
+        grip.style.cursor = resizeCursorFor(resizeEdgeFor(grip, event));
+    });
+
+    grip.addEventListener("pointerleave", () => {
+        grip.style.cursor = resizeCursorFor(grip.dataset.edge);
+    });
+
     grip.addEventListener("pointerdown", event => {
         if (event.button !== 0)
             return;
 
         event.preventDefault();
-        send(`beginresize-${grip.dataset.edge}`);
+        send(`beginresize-${resizeEdgeFor(grip, event)}`);
     });
 });
 
