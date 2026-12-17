@@ -64,28 +64,27 @@ internal sealed class ChromelessMenuController
     private PhotinoMenu BuildMenu()
     {
         var file = PhotinoMenuItem.Submenu("file", "File");
-        file.Items.Add(PhotinoMenuItem.Command(
-            SayHelloId,
-            "Say Hello",
-            shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary | PhotinoMenuShortcutModifiers.Shift)));
-        file.Items.Add(PhotinoMenuItem.Separator());
-        file.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
+        file.Items
+            .AddCommand(
+                SayHelloId,
+                "Say Hello",
+                shortcut: new PhotinoMenuShortcut("H", PhotinoMenuShortcutModifiers.Primary | PhotinoMenuShortcutModifiers.Shift))
+            .AddSeparator()
+            .AddCommand("quit", "Quit", PhotinoMenuItemRole.Quit);
 
         var view = PhotinoMenuItem.Submenu("view", "View");
-        view.Items.Add(PhotinoMenuItem.Command("reload", "Reload", PhotinoMenuItemRole.Reload));
-        view.Items.Add(PhotinoMenuItem.Command("dev-tools", "Open DevTools", PhotinoMenuItemRole.OpenDevTools));
-        view.Items.Add(PhotinoMenuItem.Separator());
-        view.Items.Add(PhotinoMenuItem.Command("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn));
-        view.Items.Add(PhotinoMenuItem.Command("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut));
-        view.Items.Add(PhotinoMenuItem.Command("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom));
-        view.Items.Add(PhotinoMenuItem.Separator());
-
-        var showStatus = PhotinoMenuItem.Command(ShowStatusId, "Show Status");
-        showStatus.Checked = _showStatus;
-        view.Items.Add(showStatus);
+        view.Items
+            .AddCommand("reload", "Reload", PhotinoMenuItemRole.Reload)
+            .AddCommand("dev-tools", "Open DevTools", PhotinoMenuItemRole.OpenDevTools)
+            .AddSeparator()
+            .AddCommand("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn)
+            .AddCommand("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut)
+            .AddCommand("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom)
+            .AddSeparator()
+            .AddItem(PhotinoMenuItem.Command(ShowStatusId, "Show Status").SetChecked(_showStatus));
 
         var help = PhotinoMenuItem.Submenu("help-menu", "Help", PhotinoMenuItemRole.HelpMenu);
-        help.Items.Add(PhotinoMenuItem.Command("about", "About PhotinoX Chromeless Menu Demo", PhotinoMenuItemRole.About));
+        help.Items.AddCommand("about", "About PhotinoX Chromeless Menu Demo", PhotinoMenuItemRole.About);
 
         return new PhotinoMenu()
             .AddSubmenu(file)
@@ -162,7 +161,7 @@ internal sealed class ChromelessMenuController
         _showStatus = !_showStatus;
 
         if (_window.Menu is { } menu && menu.TryGetMenuItem(ShowStatusId, out var item))
-            item.Checked = _showStatus;
+            item.SetChecked(_showStatus);
 
         SendState();
         Log($"Status panel {(_showStatus ? "shown" : "hidden")}.");

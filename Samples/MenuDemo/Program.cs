@@ -61,50 +61,50 @@ internal sealed class MenuDemoController
         var primary = PhotinoMenuShortcutModifiers.Primary;
 
         var file = PhotinoMenuItem.Submenu("file", "File");
-        file.Items.Add(PhotinoMenuItem.Command(NewWindowId, "New Window", shortcut: new PhotinoMenuShortcut("N", primary)));
-        file.Items.Add(PhotinoMenuItem.Command(NewWindowOwnMenuId, "New Window with Own Menu", shortcut: new PhotinoMenuShortcut("N", primary | PhotinoMenuShortcutModifiers.Shift)));
-        file.Items.Add(PhotinoMenuItem.Separator());
-        file.Items.Add(PhotinoMenuItem.Command(SayHelloId, _helloText, shortcut: new PhotinoMenuShortcut("H", primary | PhotinoMenuShortcutModifiers.Shift)));
-        file.Items.Add(PhotinoMenuItem.Separator());
-        file.Items.Add(PhotinoMenuItem.Command("quit", "Quit", PhotinoMenuItemRole.Quit));
+        file.Items
+            .AddCommand(NewWindowId, "New Window", shortcut: new PhotinoMenuShortcut("N", primary))
+            .AddCommand(NewWindowOwnMenuId, "New Window with Own Menu", shortcut: new PhotinoMenuShortcut("N", primary | PhotinoMenuShortcutModifiers.Shift))
+            .AddSeparator()
+            .AddCommand(SayHelloId, _helloText, shortcut: new PhotinoMenuShortcut("H", primary | PhotinoMenuShortcutModifiers.Shift))
+            .AddSeparator()
+            .AddCommand("quit", "Quit", PhotinoMenuItemRole.Quit);
 
         var edit = PhotinoMenuItem.Submenu("edit", "Edit");
-        edit.Items.Add(PhotinoMenuItem.Command("edit-undo", RoleText("Undo", PhotinoMenuItemRole.Undo), PhotinoMenuItemRole.Undo));
-        edit.Items.Add(PhotinoMenuItem.Command("edit-redo", RoleText("Redo", PhotinoMenuItemRole.Redo), PhotinoMenuItemRole.Redo));
-        edit.Items.Add(PhotinoMenuItem.Separator());
-        edit.Items.Add(PhotinoMenuItem.Command("edit-cut", RoleText("Cut", PhotinoMenuItemRole.Cut), PhotinoMenuItemRole.Cut));
-        edit.Items.Add(PhotinoMenuItem.Command("edit-copy", RoleText("Copy", PhotinoMenuItemRole.Copy), PhotinoMenuItemRole.Copy));
-        edit.Items.Add(PhotinoMenuItem.Command("edit-paste", RoleText("Paste", PhotinoMenuItemRole.Paste), PhotinoMenuItemRole.Paste));
-        edit.Items.Add(PhotinoMenuItem.Command("edit-delete", RoleText("Delete", PhotinoMenuItemRole.Delete), PhotinoMenuItemRole.Delete));
-        edit.Items.Add(PhotinoMenuItem.Command("edit-select-all", RoleText("Select All", PhotinoMenuItemRole.SelectAll), PhotinoMenuItemRole.SelectAll));
+        edit.Items
+            .AddCommand("edit-undo", RoleText("Undo", PhotinoMenuItemRole.Undo), PhotinoMenuItemRole.Undo)
+            .AddCommand("edit-redo", RoleText("Redo", PhotinoMenuItemRole.Redo), PhotinoMenuItemRole.Redo)
+            .AddSeparator()
+            .AddCommand("edit-cut", RoleText("Cut", PhotinoMenuItemRole.Cut), PhotinoMenuItemRole.Cut)
+            .AddCommand("edit-copy", RoleText("Copy", PhotinoMenuItemRole.Copy), PhotinoMenuItemRole.Copy)
+            .AddCommand("edit-paste", RoleText("Paste", PhotinoMenuItemRole.Paste), PhotinoMenuItemRole.Paste)
+            .AddCommand("edit-delete", RoleText("Delete", PhotinoMenuItemRole.Delete), PhotinoMenuItemRole.Delete)
+            .AddCommand("edit-select-all", RoleText("Select All", PhotinoMenuItemRole.SelectAll), PhotinoMenuItemRole.SelectAll);
 
         var view = PhotinoMenuItem.Submenu("view", "View");
-        view.Items.Add(PhotinoMenuItem.Command("reload", "Reload", PhotinoMenuItemRole.Reload));
-        view.Items.Add(PhotinoMenuItem.Command("dev-tools", RoleText("Open DevTools", PhotinoMenuItemRole.OpenDevTools), PhotinoMenuItemRole.OpenDevTools));
-        view.Items.Add(PhotinoMenuItem.Separator());
-        view.Items.Add(PhotinoMenuItem.Command("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn));
-        view.Items.Add(PhotinoMenuItem.Command("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut));
-        view.Items.Add(PhotinoMenuItem.Command("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom));
-        view.Items.Add(PhotinoMenuItem.Separator());
-        view.Items.Add(PhotinoMenuItem.Command("toggle-fullscreen", "Toggle Full Screen", PhotinoMenuItemRole.ToggleFullScreen));
-        view.Items.Add(PhotinoMenuItem.Separator());
-
-        var details = PhotinoMenuItem.Command(DetailsPanelId, "Details Panel");
-        details.Checked = _detailsVisible;
-        view.Items.Add(details);
+        view.Items
+            .AddCommand("reload", "Reload", PhotinoMenuItemRole.Reload)
+            .AddCommand("dev-tools", RoleText("Open DevTools", PhotinoMenuItemRole.OpenDevTools), PhotinoMenuItemRole.OpenDevTools)
+            .AddSeparator()
+            .AddCommand("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn)
+            .AddCommand("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut)
+            .AddCommand("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom)
+            .AddSeparator()
+            .AddCommand("toggle-fullscreen", "Toggle Full Screen", PhotinoMenuItemRole.ToggleFullScreen)
+            .AddSeparator()
+            .AddItem(PhotinoMenuItem.Command(DetailsPanelId, "Details Panel").SetChecked(_detailsVisible));
 
         var window = PhotinoMenuItem.Submenu("window-menu", "Window", PhotinoMenuItemRole.WindowMenu);
-        var closeChild = PhotinoMenuItem.Command(CloseChildId, "Close Child Window");
-        closeChild.Enabled = false;
-        window.Items.Add(closeChild);
-        window.Items.Add(PhotinoMenuItem.Separator());
-        window.Items.Add(PhotinoMenuItem.Command("window-minimize", "Minimize Window", PhotinoMenuItemRole.MinimizeWindow));
-        window.Items.Add(PhotinoMenuItem.Command("window-maximize", "Maximize Window", PhotinoMenuItemRole.MaximizeWindow));
-        window.Items.Add(PhotinoMenuItem.Command("window-close", "Close Window", PhotinoMenuItemRole.CloseWindow));
+        window.Items
+            .AddItem(PhotinoMenuItem.Command(CloseChildId, "Close Child Window").SetEnabled(false))
+            .AddSeparator()
+            .AddCommand("window-minimize", "Minimize Window", PhotinoMenuItemRole.MinimizeWindow)
+            .AddCommand("window-maximize", "Maximize Window", PhotinoMenuItemRole.MaximizeWindow)
+            .AddCommand("window-close", "Close Window", PhotinoMenuItemRole.CloseWindow);
 
         var help = PhotinoMenuItem.Submenu("help-menu", "Help", PhotinoMenuItemRole.HelpMenu);
-        help.Items.Add(PhotinoMenuItem.Command("about", "About PhotinoX Menu Demo", PhotinoMenuItemRole.About));
-        help.Items.Add(PhotinoMenuItem.Command(DemoInfoId, "Demo Info"));
+        help.Items
+            .AddCommand("about", "About PhotinoX Menu Demo", PhotinoMenuItemRole.About)
+            .AddCommand(DemoInfoId, "Demo Info");
 
         return new PhotinoMenu()
             .AddSubmenu(file)
@@ -117,10 +117,11 @@ internal sealed class MenuDemoController
     private static PhotinoMenu BuildOwnMenu()
     {
         var section = PhotinoMenuItem.Submenu("this-window", "This Window", PhotinoMenuItemRole.WindowMenu);
-        section.Items.Add(PhotinoMenuItem.Command(OwnSayHelloId, "Say Hello (own menu)"));
-        section.Items.Add(PhotinoMenuItem.Separator());
-        section.Items.Add(PhotinoMenuItem.Command("own-close", "Close Window", PhotinoMenuItemRole.CloseWindow));
-        section.Items.Add(PhotinoMenuItem.Command("own-reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom));
+        section.Items
+            .AddCommand(OwnSayHelloId, "Say Hello (own menu)")
+            .AddSeparator()
+            .AddCommand("own-close", "Close Window", PhotinoMenuItemRole.CloseWindow)
+            .AddCommand("own-reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom);
 
         return new PhotinoMenu().AddSubmenu(section);
     }
@@ -289,7 +290,7 @@ internal sealed class MenuDemoController
     private void ToggleDetailsPanel()
     {
         _detailsVisible = !_detailsVisible;
-        SetMenuItem(DetailsPanelId, item => item.Checked = _detailsVisible);
+        SetMenuItem(DetailsPanelId, item => item.SetChecked(_detailsVisible));
         BroadcastState();
         BroadcastLog($"Details panel {(_detailsVisible ? "shown" : "hidden")}.");
     }
@@ -297,7 +298,7 @@ internal sealed class MenuDemoController
     private void ToggleHelloEnabled()
     {
         _helloEnabled = !_helloEnabled;
-        SetMenuItem(SayHelloId, item => item.Enabled = _helloEnabled);
+        SetMenuItem(SayHelloId, item => item.SetEnabled(_helloEnabled));
         BroadcastState();
         BroadcastLog($"Say hello {(_helloEnabled ? "enabled" : "disabled")}.");
     }
@@ -305,7 +306,7 @@ internal sealed class MenuDemoController
     private void ToggleHelloText()
     {
         _helloText = _helloText == "Say hello" ? "Say hello (renamed)" : "Say hello";
-        SetMenuItem(SayHelloId, item => item.Text = _helloText);
+        SetMenuItem(SayHelloId, item => item.SetText(_helloText));
         BroadcastState();
         BroadcastLog($"Say hello text changed to '{_helloText}'.");
     }
@@ -316,7 +317,7 @@ internal sealed class MenuDemoController
     private void UpdateMenuState()
     {
         var hasChildren = _children.Any(child => !child.IsClosed);
-        SetMenuItem(CloseChildId, item => item.Enabled = hasChildren);
+        SetMenuItem(CloseChildId, item => item.SetEnabled(hasChildren));
     }
 
     private void SetMenuItem(string id, Action<PhotinoMenuItem> update)

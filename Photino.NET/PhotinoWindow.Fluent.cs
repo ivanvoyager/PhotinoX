@@ -1654,6 +1654,29 @@ partial class PhotinoWindow
 
     #endregion
 
+    #region Menu
+
+    /// <summary>
+    /// Sets the menu of the window. <see langword="null"/> makes the window use the application menu.
+    /// </summary>
+    /// <param name="menu">The menu to assign, or <see langword="null"/> to use the application menu.</param>
+    /// <returns>
+    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the tree is invalid, for example when an item identifier is missing or duplicated.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the native layer rejects the menu.
+    /// </exception>
+    public PhotinoWindow SetMenu(PhotinoMenu? menu)
+    {
+        Menu = menu;
+        return this;
+    }
+
+    #endregion
+
     #region Diagnostics
 
     /// <summary>

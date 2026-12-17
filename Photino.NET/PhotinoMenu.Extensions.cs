@@ -31,8 +31,41 @@ public static class PhotinoMenuExtensions
         }
 
         /// <summary>
+        /// Adds items to the menu.
+        /// </summary>
+        /// <param name="items">Items to add.</param>
+        /// <returns>The menu, to allow chaining.</returns>
+        /// <exception cref="ArgumentNullException">An item is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">An item already belongs to a parent.</exception>
+        /// <exception cref="InvalidOperationException">The menu structure is frozen and cannot be changed.</exception>
+        public PhotinoMenu AddRange(params ReadOnlySpan<PhotinoMenuItem> items)
+        {
+            menu.Items.AddRange(items);
+            return menu;
+        }
+
+        /// <summary>
+        /// Adds a prepared item to the menu.
+        /// </summary>
+        /// <param name="item">Item to add.</param>
+        /// <returns>The menu, to allow chaining.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">The item already belongs to a parent.</exception>
+        /// <exception cref="InvalidOperationException">The menu structure is frozen and cannot be changed.</exception>
+        public PhotinoMenu AddItem(PhotinoMenuItem item)
+        {
+            menu.Items.Add(item);
+            return menu;
+        }
+
+        /// <summary>
         /// Adds a command item to the menu.
         /// </summary>
+        /// <param name="id">The unique identifier reported by <see cref="PhotinoApplication.MenuItemInvoked"/>.</param>
+        /// <param name="text">The title of the item.</param>
+        /// <param name="role">An optional role; roles are executed by the platform.</param>
+        /// <param name="shortcut">An optional keyboard shortcut.</param>
+        /// <returns>The menu, to allow chaining.</returns>
         /// <exception cref="ArgumentException">The item identifier or title is empty.</exception>
         /// <exception cref="InvalidOperationException">The menu structure is frozen and cannot be changed.</exception>
         public PhotinoMenu AddCommand(string id, string text, PhotinoMenuItemRole role = PhotinoMenuItemRole.None, PhotinoMenuShortcut? shortcut = null)
@@ -44,6 +77,8 @@ public static class PhotinoMenuExtensions
         /// <summary>
         /// Adds a submenu to the menu.
         /// </summary>
+        /// <param name="submenu">Submenu item to add.</param>
+        /// <returns>The menu, to allow chaining.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="submenu"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="submenu"/> is not a submenu or already belongs to a parent.</exception>
         /// <exception cref="InvalidOperationException">The menu structure is frozen and cannot be changed.</exception>
@@ -61,6 +96,7 @@ public static class PhotinoMenuExtensions
         /// <summary>
         /// Adds a separator to the menu.
         /// </summary>
+        /// <returns>The menu, to allow chaining.</returns>
         /// <exception cref="InvalidOperationException">The menu structure is frozen and cannot be changed.</exception>
         public PhotinoMenu AddSeparator()
         {

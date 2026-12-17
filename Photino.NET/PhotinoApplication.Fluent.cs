@@ -69,4 +69,21 @@ partial class PhotinoApplication
         ShutdownMode = shutdownMode;
         return this;
     }
+
+    /// <summary>
+    /// Sets the application menu. <see langword="null"/> removes the application menu.
+    /// </summary>
+    /// <param name="menu">The menu to assign, or <see langword="null"/> to remove the application menu.</param>
+    /// <returns>The current <see cref="PhotinoApplication"/> instance.</returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the tree is invalid, for example when an item identifier is missing or duplicated.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the native layer rejects the menu or the application is shutting down.
+    /// </exception>
+    public PhotinoApplication SetMainMenu(PhotinoMenu? menu)
+    {
+        MainMenu = menu;
+        return this;
+    }
 }

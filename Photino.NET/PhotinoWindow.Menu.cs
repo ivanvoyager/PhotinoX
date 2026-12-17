@@ -1,5 +1,3 @@
-using static Photino.NET.NativeMethods;
-
 namespace Photino.NET;
 
 public partial class PhotinoWindow
@@ -44,7 +42,7 @@ public partial class PhotinoWindow
 
     private void ApplyMenu(PhotinoMenu? menu)
     {
-        SetMenu(this, _nativeInstance, _menu, menu,
+        NativeMethods.SetMenu(this, _nativeInstance, _menu, menu,
             static (window, menu) => window._menu = menu,
             ThrowWindowMenuRejected);
     }

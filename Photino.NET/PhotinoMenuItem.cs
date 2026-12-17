@@ -7,7 +7,7 @@ namespace Photino.NET;
 /// Use the static factory methods to create items: <see cref="Command"/>, <see cref="Submenu"/>
 /// and <see cref="Separator"/>. A submenu owns its child items through <see cref="Items"/>.
 /// </remarks>
-public sealed class PhotinoMenuItem
+public sealed partial class PhotinoMenuItem
 {
     private PhotinoMenuItemCollection? _items;
     private PhotinoMenu? _menu;
@@ -58,8 +58,7 @@ public sealed class PhotinoMenuItem
                 return;
             }
 
-            if (Role.IsContainer)
-                throw new InvalidOperationException($"The state of the container role '{Id}' cannot be changed.");
+            ThrowIfContainerRole();
 
             var menu = _menu;
             menu.Dispatcher.Invoke(static state =>
@@ -104,8 +103,7 @@ public sealed class PhotinoMenuItem
                 return;
             }
 
-            if (Role.IsContainer)
-                throw new InvalidOperationException($"The state of the container role '{Id}' cannot be changed.");
+            ThrowIfContainerRole();
 
             if (Platform.IsMacOS && Role != PhotinoMenuItemRole.None && !Role.IsFramework)
                 throw new InvalidOperationException($"The enabled state of the role '{Id}' belongs to the platform.");
@@ -140,8 +138,7 @@ public sealed class PhotinoMenuItem
                 return;
             }
 
-            if (Role.IsContainer)
-                throw new InvalidOperationException($"The state of the container role '{Id}' cannot be changed.");
+            ThrowIfContainerRole();
 
             var menu = _menu;
             menu.Dispatcher.Invoke(static state =>
@@ -232,6 +229,12 @@ public sealed class PhotinoMenuItem
     /// Freezes the child collection of the item, if the item ever had one.
     /// </summary>
     internal void FreezeChildren() => _items?.Freeze();
+
+    private void ThrowIfContainerRole()
+    {
+        if (Role.IsContainer)
+            throw new InvalidOperationException($"The state of the container role '{Id}' cannot be changed.");
+    }
 
     /// <summary>
     /// Creates a command item.
