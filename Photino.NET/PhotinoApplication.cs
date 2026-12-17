@@ -313,50 +313,66 @@ public sealed partial class PhotinoApplication
     {
         Dispatcher.VerifyAccessToCreateWindow();
 
-        ApplyMainMenu();
+        if (!PrepareRunNative(out ulong runGeneration))
+            ThrowPreparedRunRejected();
 
-        if (mainWindow is not null)
-        {
-            var previousMainWindow = MainWindow;
+        var synchronizationContext = new PhotinoSynchronizationContext(Dispatcher, runGeneration);
+        var previousSynchronizationContext = SynchronizationContext.Current;
 
-            // Startup bookkeeping, not a public mutation: the dispatcher thread is verified above,
-            // and a shutdown in progress can only be the previous run's leftover state, which the
-            // native run resets. The public setter's checks do not apply here.
-            Volatile.Write(ref _mainWindow, mainWindow);
+        SynchronizationContext.SetSynchronizationContext(synchronizationContext);
 
-            try
-            {
-                mainWindow.Show();
-            }
-            catch
-            {
-                Volatile.Write(ref _mainWindow, previousMainWindow);
-                throw;
-            }
-
-            // The main window may be closed while it is being created (for example from a Created
-            // handler). The implicit shutdown then happens before the native loop exists, so the
-            // loop is not started when the shutdown mode says there is nothing to run; with
-            // OnExplicitShutdown the application is expected to keep running without windows.
-            if (mainWindow.IsClosed && !ShouldStartMainLoop())
-                return 0;
-        }
-
-        var handle = GCHandle.Alloc(this);
-        _startupParameters.Callbacks.CallbackState = GCHandle.ToIntPtr(handle);
-
-        Photino_SetMenuItemInvokedCallback(s_menuItemInvokedCallback, _startupParameters.Callbacks.CallbackState);
         try
         {
-            return PhotinoApplication_Run(ref _startupParameters);
+            ApplyMainMenu();
+
+            if (mainWindow is not null)
+            {
+                var previousMainWindow = MainWindow;
+
+                // Startup bookkeeping, not a public mutation: the dispatcher thread is verified above,
+                // and a shutdown in progress can only be the previous run's leftover state, which the
+                // native run resets. The public setter's checks do not apply here.
+                Volatile.Write(ref _mainWindow, mainWindow);
+
+                try
+                {
+                    mainWindow.Show();
+                }
+                catch
+                {
+                    Volatile.Write(ref _mainWindow, previousMainWindow);
+                    throw;
+                }
+
+                // The main window may be closed while it is being created (for example from a Created
+                // handler). The implicit shutdown then happens before the native loop exists, so the
+                // loop is not started when the shutdown mode says there is nothing to run; with
+                // OnExplicitShutdown the application is expected to keep running without windows.
+                if (mainWindow.IsClosed && !ShouldStartMainLoop())
+                    return 0;
+            }
+
+            var handle = GCHandle.Alloc(this);
+            _startupParameters.Callbacks.CallbackState = GCHandle.ToIntPtr(handle);
+
+            Photino_SetMenuItemInvokedCallback(s_menuItemInvokedCallback, _startupParameters.Callbacks.CallbackState);
+            try
+            {
+                return PhotinoApplication_Run(ref _startupParameters);
+            }
+            finally
+            {
+                Photino_SetMenuItemInvokedCallback(null, IntPtr.Zero);
+                ClearNotificationStates();
+                _startupParameters.Callbacks.CallbackState = IntPtr.Zero;
+                handle.Free();
+                Volatile.Write(ref _mainWindow, null);
+            }
         }
         finally
         {
-            Photino_SetMenuItemInvokedCallback(null, IntPtr.Zero);
-            ClearNotificationStates();
-            _startupParameters.Callbacks.CallbackState = IntPtr.Zero;
-            handle.Free();
-            Volatile.Write(ref _mainWindow, null);
+            SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+            _ = AbortPreparedRunNative(runGeneration);
         }
     }
 

@@ -85,6 +85,13 @@ partial class PhotinoApplication
         throw new InvalidOperationException("The native layer rejected the application menu.");
     }
 
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowPreparedRunRejected()
+    {
+        throw new InvalidOperationException("The native layer rejected the prepared application run.");
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static PhotinoApplication GetApplicationFromHandle(IntPtr handle)
     {

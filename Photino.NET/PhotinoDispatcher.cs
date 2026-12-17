@@ -115,6 +115,28 @@ public sealed partial class PhotinoDispatcher
     }
 
     /// <summary>
+    /// Queues the specified callback for the prepared or active application run identified by <paramref name="runGeneration"/>.
+    /// </summary>
+    /// <param name="runGeneration">The nonzero run generation returned by the native prepared-run entry.</param>
+    /// <param name="callback">The callback to execute on the dispatcher thread.</param>
+    /// <param name="state">The state passed to the callback.</param>
+    /// <returns><c>true</c> if the callback was accepted for that run; otherwise, <c>false</c>.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="callback"/> is <c>null</c>.
+    /// </exception>
+    /// <remarks>
+    /// Unlike <see cref="Post"/>, this method is bound to one run generation: it accepts work during
+    /// the preparing phase and while that run is active, and rejects entries from stale generations or
+    /// while shutdown is in progress. Used by <see cref="PhotinoSynchronizationContext"/>.
+    /// </remarks>
+    internal bool PostPrepared(ulong runGeneration, SendOrPostCallback callback, object? state)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+
+        return BeginInvokePreparedNative(runGeneration, callback, state);
+    }
+
+    /// <summary>
     /// Executes the specified <see cref="Action"/> on the dispatcher thread.
     /// </summary>
     /// <param name="callback">The action to execute.</param>
@@ -402,6 +424,40 @@ public sealed partial class PhotinoDispatcher
 
         if (!success)
             throw CreateFailedException();
+    }
+
+    /// <summary>
+    /// Synchronously executes the specified callback on the dispatcher thread for one prepared or active run generation.
+    /// </summary>
+    /// <param name="runGeneration">The nonzero run generation returned by the native prepared-run entry.</param>
+    /// <param name="callback">The callback to execute.</param>
+    /// <param name="state">The object passed to <paramref name="callback"/>.</param>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="callback"/> is <c>null</c>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the run generation is stale, shutdown is in progress, or the callback cannot be scheduled.
+    /// </exception>
+    /// <remarks>
+    /// On the dispatcher thread the generation is validated before invoking the callback inline.
+    /// From another thread the operation is validated and queued atomically through prepared
+    /// dispatch, and the wait is released if the application shuts down before the callback runs.
+    /// </remarks>
+    internal void SendPrepared(ulong runGeneration, SendOrPostCallback callback, object? state)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+
+        if (CheckAccess())
+        {
+            if (!IsRunGenerationActiveNative(runGeneration))
+                throw CreatePreparedFailedException();
+
+            callback(state);
+            return;
+        }
+
+        if (!InvokePreparedNative(runGeneration, callback, state))
+            throw CreatePreparedFailedException();
     }
 
     /// <summary>
@@ -869,9 +925,16 @@ public sealed partial class PhotinoDispatcher
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static InvalidOperationException CreateFailedException()
     {
         return new InvalidOperationException("Failed to schedule the callback on the dispatcher thread.");
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static InvalidOperationException CreatePreparedFailedException()
+    {
+        return new InvalidOperationException("Failed to schedule the callback on the dispatcher thread for the current application run.");
     }
 
     [DoesNotReturn]
