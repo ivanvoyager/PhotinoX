@@ -118,6 +118,14 @@ internal static partial class NativeMethods
     internal static partial bool PhotinoApplication_CheckAccess();
 
     /// <summary>
+    /// Returns whether the calling thread satisfies the native Run() thread requirement without creating the application instance.
+    /// </summary>
+    [LibraryImport(DLL_NAME)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static partial bool PhotinoApplication_IsMainThread();
+
+    /// <summary>
     /// Invokes a callback synchronously on the native dispatcher thread.
     /// </summary>
     [LibraryImport(DLL_NAME)]

@@ -52,6 +52,16 @@ partial class PhotinoApplication
 
     [DoesNotReturn]
     [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowRunRequiresMainThread()
+    {
+        var platformName = Platform.IsMacOS ? "macOS" : "Linux";
+
+        throw new InvalidOperationException(
+            $"PhotinoApplication.Run must be called on the main thread on {platformName}.");
+    }
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ThrowApplicationAlreadyStarted(string? callerName)
     {
         throw new InvalidOperationException($"{callerName} cannot be used after the application has started.");

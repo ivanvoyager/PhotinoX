@@ -1055,6 +1055,7 @@ public partial class PhotinoWindow
     /// This method starts initial content loading and raises the window creation events.
     /// If the native window has already been initialized, this method has no effect.
     /// A closed window cannot be initialized again.
+    /// On macOS and Linux, initial native window creation must run on the process main thread.
     /// </remarks>
     /// <exception cref="PhotinoWebView2RuntimeNotFoundException">
     /// Thrown on Windows when the WebView2 Runtime is unavailable and automatic installation is disabled or fails.
@@ -1072,6 +1073,9 @@ public partial class PhotinoWindow
             return;
 
         ThrowIfCreating();
+
+        if (!PhotinoApplication.IsMainThread())
+            ThrowWindowMustBeInitializedOnMainThread();
 
         VerifyWindowsInitialization();
 
@@ -1147,6 +1151,7 @@ public partial class PhotinoWindow
     /// If the native window has not been initialized, this method initializes it before showing it.
     /// If the window is hidden, this method shows the existing native window.
     /// A closed window cannot be shown again.
+    /// On macOS and Linux, initial native window creation must run on the process main thread.
     /// </remarks>
     /// <exception cref="PhotinoWebView2RuntimeNotFoundException">
     /// Thrown on Windows when the WebView2 Runtime is unavailable and automatic installation is disabled or fails.

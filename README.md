@@ -76,6 +76,10 @@ return app.Run(window);
 
 On Windows, `PhotinoApplication.Run()` performs native window initialization and runs the message loop on an STA thread when the calling thread is not an STA thread.
 
+On macOS and Linux, `PhotinoApplication.Run()` must be called on the process main thread. Calling it from another thread throws `InvalidOperationException` before native initialization.
+
+Initial native window creation through `PhotinoWindow.Show()` or `PhotinoWindow.Initialize()` has the same main-thread requirement on macOS and Linux. Repeated operations on an already initialized window keep the existing thread-affinity contract.
+
 `PhotinoDispatcher` provides application-level UI-thread dispatching. `Invoke(...)` executes work on the dispatcher thread and throws when scheduling fails, while `TryInvoke(...)` returns `false` for scheduling failures. `BeginInvoke(...)` reports scheduling success as `bool`, while `InvokeAsync(...)` and `PostAsync(...)` return a task that completes when the dispatched callback completes, is canceled, or faults if scheduling fails or the operation is discarded during shutdown (`InvalidOperationException`). Cancellation-aware overloads accept `CancellationToken`, and async callback overloads use `ValueTask` / `ValueTask<TResult>` for allocation-friendly completion paths. State-based overloads are available to avoid closure captures.
 
 `PhotinoApplication.Run()` installs a `PhotinoSynchronizationContext` on the dispatcher thread for the duration of the run and restores the previous context when the run exits. `await` inside `Startup`, window, menu, and dispatcher callbacks continues on the dispatcher thread unless `ConfigureAwait(false)` is used. The context is bound to the current run generation: both `Post` and `Send` are accepted only during startup preparation and while that run is active, and throw `InvalidOperationException` once shutdown begins or after the run has ended. `Post` queues asynchronously; `Send` executes inline on the dispatcher thread or queues a generation-bound synchronous wait when called from another thread.

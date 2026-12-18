@@ -30,6 +30,16 @@ partial class PhotinoWindow
 
     [DoesNotReturn]
     [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowWindowMustBeInitializedOnMainThread()
+    {
+        var platformName = Platform.IsMacOS ? "macOS" : "Linux";
+
+        throw new InvalidOperationException(
+            $"A Photino window must be initialized on the main thread on {platformName}.");
+    }
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ThrowWebView2RuntimeNotFound()
     {
         throw new PhotinoWebView2RuntimeNotFoundException();

@@ -242,7 +242,15 @@ public sealed partial class PhotinoApplication
     /// <see cref="Shutdown(int, bool)"/> is called.
     /// On Windows the native layer requires the calling thread to own a single-threaded apartment;
     /// the binding creates the apartment thread for you and never moves existing windows onto it.
+    /// On macOS and Linux the calling thread must be the process main thread; calling this method
+    /// from another thread throws an <see cref="InvalidOperationException"/> before native
+    /// initialization.
     /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the application is already running, when an initialised main window cannot be
+    /// moved to the Windows STA thread, or when the method is called from a non-main thread on
+    /// macOS or Linux.
+    /// </exception>
     /// <exception cref="PhotinoWebView2RuntimeNotFoundException">
     /// Thrown on Windows when the WebView2 Runtime is unavailable and automatic installation is disabled or fails.
     /// </exception>
@@ -254,6 +262,8 @@ public sealed partial class PhotinoApplication
         Interlocked.Exchange(ref _callbackException, null);
         try
         {
+            VerifyMainThread();
+
             int exitCode;
             if (Platform.IsWindows && Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
             {
@@ -374,6 +384,17 @@ public sealed partial class PhotinoApplication
             SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
             _ = AbortPreparedRunNative(runGeneration);
         }
+    }
+
+    internal static bool IsMainThread()
+    {
+        return Platform.IsWindows || PhotinoApplication_IsMainThread();
+    }
+
+    internal static void VerifyMainThread()
+    {
+        if (!IsMainThread())
+            ThrowRunRequiresMainThread();
     }
 
     /// <summary>
