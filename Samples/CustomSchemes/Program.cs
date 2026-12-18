@@ -13,7 +13,7 @@ internal static class Program
 
         var window = new PhotinoWindow()
             .SetTitle("PhotinoX Custom Schemes")
-            .SetSize(new Size(900, 700))
+            .SetSize(new Size(700, 560))
             .Center()
             .RegisterCustomSchemeHandler("app", HandleAppScheme)
             .RegisterWebMessageReceivedHandler((sender, message) =>

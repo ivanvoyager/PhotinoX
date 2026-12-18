@@ -15,7 +15,7 @@ public static class PhotinoWindowExtensions
         /// </summary>
         /// <remarks>
         /// This only works on Windows and Linux.
-        /// The resource file is expected to be embedded in the assembly from the `wwwroot` folder, and the provided namespace is used to locate the resource.
+        /// The resource file is expected to be embedded in the entry assembly from the `wwwroot` folder, and the provided namespace is used to locate the resource.
         /// </remarks>
         /// <returns>
         /// Returns the current <see cref="PhotinoWindow"/> instance.
@@ -51,7 +51,7 @@ public static class PhotinoWindowExtensions
         {
             string resourceName = $"{resourceNamespace}.wwwroot.{fileName}";
 
-            Assembly assembly = Assembly.GetExecutingAssembly();
+            Assembly assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
 
             using var resourceStream = assembly.GetManifestResourceStream(resourceName);
             if (resourceStream == null)
