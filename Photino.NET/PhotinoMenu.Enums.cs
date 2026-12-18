@@ -161,15 +161,28 @@ public static class PhotinoMenuItemRoleExtensions
 /// Modifier keys of a menu shortcut.
 /// </summary>
 /// <remarks>
-/// <see cref="Primary"/> is Command on macOS and Control on Windows and Linux.
+/// <see cref="Primary"/> is the conventional command modifier: Command on macOS and Control on Windows and Linux.
+/// <see cref="Meta"/> is the physical OS key: Command on macOS, the Windows key on Windows and Super on Linux;
+/// it is not a synonym for <see cref="Primary"/>. Role default shortcuts use <see cref="Primary"/>.
 /// </remarks>
 [Flags]
 public enum PhotinoMenuShortcutModifiers
 {
+    /// <summary>No modifier key.</summary>
     None = 0,
+
+    /// <summary>The Control key.</summary>
     Control = 1 << 0,
+
+    /// <summary>The Alt key.</summary>
     Alt = 1 << 1,
+
+    /// <summary>The Shift key.</summary>
     Shift = 1 << 2,
+
+    /// <summary>The physical OS key: Command on macOS, the Windows key on Windows, Super on Linux.</summary>
     Meta = 1 << 3,
+
+    /// <summary>The conventional command modifier: Command on macOS, Control on Windows and Linux.</summary>
     Primary = 1 << 4,
 }

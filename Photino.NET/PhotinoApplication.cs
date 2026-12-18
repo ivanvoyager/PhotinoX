@@ -388,6 +388,7 @@ public sealed partial class PhotinoApplication
 
     internal static bool IsMainThread()
     {
+        // Windows has no process-main-thread requirement: Run() can use an STA thread.
         return Platform.IsWindows || PhotinoApplication_IsMainThread();
     }
 
