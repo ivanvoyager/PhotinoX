@@ -37,6 +37,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="PhotinoX.App" />
     <InternalsVisibleTo Include="PhotinoX.Blazor" />
+    <InternalsVisibleTo Include="PhotinoX.Tests" />
   </ItemGroup>
 
 </Project>

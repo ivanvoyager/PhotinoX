@@ -28,6 +28,9 @@ jobs:
       - name: Build
         run: dotnet build -c Release --no-restore --nologo -warnaserror
 
+      - name: Test
+        run: dotnet test --configuration Release --no-build --nologo
+
       - name: Pack (nupkg + snupkg, prerelease)
         run: dotnet pack Photino.NET/PhotinoX.csproj -c Release --no-build -o artifacts --nologo /p:IncludeSymbols=true /p:SymbolPackageFormat=snupkg /p:VersionSuffix="pre.${{ github.run_number }}"
 
@@ -42,3 +45,23 @@ jobs:
         with:
           name: photinox-snupkg
           path: artifacts/*.snupkg
+
+  test-macos:
+    # macos-15-intel: the arm64 hosted pool is heavily oversubscribed; the x64 macOS 15 image
+    # starts promptly. These dispatcher tests are not architecture-specific and need only the
+    # native library from the PhotinoX.Native package.
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Test
+        run: dotnet test tests/PhotinoX.Tests.csproj -c Release --nologo

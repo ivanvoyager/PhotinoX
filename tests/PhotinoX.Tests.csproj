@@ -1,0 +1,18 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Photino.NET\PhotinoX.csproj" />
+  </ItemGroup>
+
+  <!-- MSTest.Sdk 4.5.3 resolves System.Text.Json 10.0.10 for net8.0/net9.0 through code coverage,
+       which triggers NU1903; newer TFMs use the framework-provided version. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0' or '$(TargetFramework)' == 'net9.0'">
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

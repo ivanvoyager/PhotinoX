@@ -19,5 +19,8 @@
     <File Path="Directory.Build.targets" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/PhotinoX.Tests.csproj" />
+  </Folder>
   <Project Path="Photino.NET/PhotinoX.csproj" />
 </Solution>

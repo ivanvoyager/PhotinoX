@@ -254,9 +254,12 @@ Original Photino concept docs: https://docs.tryphotino.io/
 ```bash
 dotnet restore Photino.NET/PhotinoX.csproj
 dotnet build   Photino.NET/PhotinoX.csproj -c Release
+dotnet test    tests/PhotinoX.Tests.csproj -c Release
 dotnet pack    Photino.NET/PhotinoX.csproj -c Release -o artifacts
 ```
-> CI: see [`.github/workflows/build.yml`](https://github.com/ivanvoyager/PhotinoX/blob/master/.github/workflows/build.yml) (build + pack + upload `.nupkg`/`.snupkg`).
+> `PhotinoX.Tests` covers `PhotinoSynchronizationContext`, `PhotinoDispatcher` and the application run lifecycle. The dispatcher tests call the native prepared-run exports, so `PhotinoX.Native` must be available from the package or a local native build. The message-loop async scenario runs on Windows; on other platforms it is reported as skipped.
+>
+> CI: see [`.github/workflows/build.yml`](https://github.com/ivanvoyager/PhotinoX/blob/master/.github/workflows/build.yml) (Windows build + test + pack + upload `.nupkg`/`.snupkg`, and macOS dispatcher tests).
 
 ## Contributing
 
