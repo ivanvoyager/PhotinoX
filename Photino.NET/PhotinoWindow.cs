@@ -1062,6 +1062,7 @@ public partial class PhotinoWindow
     /// </exception>
     public void Initialize()
     {
+        Log($".{nameof(Initialize)}()");
         InitializeCore(showOnInitialize: false);
     }
 
@@ -1158,6 +1159,7 @@ public partial class PhotinoWindow
     /// </exception>
     public void Show()
     {
+        Log($".{nameof(Show)}()");
         ThrowIfClosed();
 
         if (_nativeInstance != IntPtr.Zero)
@@ -1184,6 +1186,7 @@ public partial class PhotinoWindow
     /// </remarks>
     public void Hide()
     {
+        Log($".{nameof(Hide)}()");
         ThrowIfClosed();
 
         if (_nativeInstance == IntPtr.Zero)

@@ -42,7 +42,8 @@ Compared with the original Photino.NET managed API, PhotinoX introduces an expli
 | Window creation and message-loop state are controlled from `PhotinoWindow`.    | `PhotinoApplication.Run(window)` shows the main window; explicit window creation/showing is available through `PhotinoWindow.Show()`.                           |
 | Window lifetime is centered around individual `PhotinoWindow` instances.       | `PhotinoApplication` tracks open windows through `MainWindow` and `Windows`.                                                                                    |
 | `PhotinoWindow.Invoke(...)` dispatches through window-level invoke helpers.    | UI-thread dispatching is centralized through `PhotinoApplication.Dispatcher`, including `CheckAccess`, `Invoke`, `TryInvoke`, `BeginInvoke`, and `InvokeAsync`. |
-| Notification display is tied to window-level APIs.                             | Notifications are exposed through `PhotinoApplication`, with application-level enabled state and notification events.                                           |
+| Callbacks have no run-bound synchronization context; `await` continuations may resume on the ThreadPool. | `PhotinoApplication.Run()` installs a run-bound synchronization context; `await` continuations in callbacks resume on the dispatcher thread by default; `ConfigureAwait(false)` opts out. |
+| Notification display is tied to window-level APIs.                             | Notifications are exposed through `PhotinoApplication`, with application-level enabled state (disabled by default) and notification events.                    |
 | Shutdown behavior is implicit around the native message loop.                  | Shutdown behavior is controlled by `PhotinoShutdownMode`, `PhotinoApplication.Shutdown(...)`, and `ShutdownRequested`.                                          |
 
 Notable application APIs:
@@ -136,6 +137,8 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 | `FullScreen`, `Maximized`, and `Minimized` properties | Unified native-driven `WindowState` with `Normal`, `Minimized`, `Maximized`, and `FullScreen`                          |
 | `TemporaryFilesPath`                                  | `UserDataFolder`                                                                                                       |
 | `SetTemporaryFilesPath(...)`                          | `SetUserDataFolder(...)`                                                                                               |
+| No navigation history API                             | `CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()`, `CurrentUrl`                                                   |
+| No mouse side-button navigation on Linux/macOS        | Back/Forward mouse buttons navigate WebView history on Windows, macOS and Linux                                        |
 
 Notable window lifecycle and API changes in PhotinoX:
 
@@ -196,8 +199,6 @@ WebView2 runtime availability and auto-install, environment reuse, user data fol
 ### Compatibility
 
 These changes may require source-level updates for applications that use older Photino.NET event names, `WaitForClose()`-based startup, focus-in/focus-out event handlers, old bool-returning close handlers, direct `Point` / `Size` / `string` event payloads, older `WebMessageReceived` handlers that only expected a message string, or the previous separate fullscreen/maximized/minimized state model now replaced by `WindowState`.
-
-Compared to PhotinoX 5.6 and earlier, version 5.7 removes the unused `Platform.MacOS` helper, revises the `PhotinoDispatcher` statistics API, makes the `PhotinoWindowCollection(PhotinoApplication)` constructor internal, and disables notifications by default (`NotificationsEnabled` must be explicitly enabled). `await` continuations in Photino callbacks now resume on the dispatcher thread by default; use `ConfigureAwait(false)` to opt out.
 
 ### Native runtime foundation
 

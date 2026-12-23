@@ -234,6 +234,16 @@ On Windows, `PhotinoApplication.IsWebView2RuntimeAvailable()` checks whether a W
 
 `StatusBarEnabled` controls the embedded WebView status bar where supported. On Windows, it maps to WebView2 `IsStatusBarEnabled` and can disable the bottom-left link hover URL overlay. On macOS and Linux, the option is stored but currently has no native effect.
 
+### Navigation history
+
+`PhotinoWindow.CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()` and `CurrentUrl` expose the WebView engine's history directly; PhotinoX does not keep its own history stack. The native calls map to `ICoreWebView2::get_CanGoBack`/`get_CanGoForward`/`GoBack`/`GoForward`/`get_Source` on Windows, `webkit_web_view_can_go_back`/`can_go_forward`/`go_back`/`go_forward`/`get_uri` on Linux, and `[WKWebView canGoBack]`/`canGoForward`/`goBack`/`goForward`/`URL` on macOS.
+
+Lifecycle and threading follow the existing window contracts. Before native initialization (`_nativeInstance == IntPtr.Zero`), both getters return `false`, `CurrentUrl` returns `null`, and `GoBack()`/`GoForward()` are no-ops. After close, the getters keep returning `false`/`null` and the methods throw through `ThrowIfClosed()`. Calls on an active window marshal to the dispatcher; each call is a snapshot and does not wait for a history transition.
+
+`CurrentUrl` is the engine's current top-level URL, not the last argument passed to `Load`. It is `null` when the engine reports no URL; `about:blank` is a valid engine URL and is returned as-is rather than normalized to `null` (content loaded from a string may report `about:blank` depending on the engine). The value is updated after same-document history changes (`pushState`/`replaceState`). The native `Photino_GetCurrentUrl` export returns an owned UTF-8 string, or `null` when the engine reports no URL; the managed wrapper copies it and releases it with `Photino_FreeString`. `GoBack()`/`GoForward()` complete asynchronously: read `CurrentUrl` after `ContentLoaded` for a document navigation, or after an explicit page signal for SPA history; no `CurrentUrlChanged` event is provided in 5.8.
+
+Mouse Back/Forward side buttons navigate the same engine history. On Windows WebView2 handles them natively and keeps DOM `button = 3/4` events; on macOS the native backend preserves DOM `button = 3/4` events and calls `goBack`/`goForward` on button release; on Linux WebKitGTK does not expose usable DOM buttons for GDK 8/9, so the native backend consumes them and triggers the history transition without synthesizing DOM `button = 3/4`. There is no setting to disable side-button navigation in 5.8.0.
+
 ## Native runtime foundation
 
 The managed API is built on the updated `PhotinoX.Native` runtime, including safer native memory ownership, clearer platform isolation, improved interop layout, an application-oriented message-loop and dispatch model, native notification integration, application window tracking, and unified window state handling. See the [PhotinoX.Native architecture](https://github.com/ivanvoyager/PhotinoX.Native/blob/master/ARCHITECTURE.md) for the native-side contracts.

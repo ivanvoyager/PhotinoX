@@ -57,6 +57,83 @@ partial class PhotinoWindow
     }
 
     /// <summary>
+    /// Gets a value indicating whether the browser control can navigate to the previous history entry.
+    /// </summary>
+    /// <remarks>
+    /// Returns <see langword="false"/> before the native window is initialized, after it is closed,
+    /// or when the browser control has no previous entry. The value is a snapshot of the engine's
+    /// history state at the time of the call.
+    /// </remarks>
+    public bool CanGoBack
+    {
+        get
+        {
+            if (_nativeInstance == IntPtr.Zero)
+                return false;
+
+            return Dispatcher.Invoke(static nativeInstance => Photino_CanGoBack(nativeInstance), _nativeInstance);
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the browser control can navigate to the next history entry.
+    /// </summary>
+    /// <remarks>
+    /// Returns <see langword="false"/> before the native window is initialized, after it is closed,
+    /// or when the browser control has no next entry. The value is a snapshot of the engine's
+    /// history state at the time of the call.
+    /// </remarks>
+    public bool CanGoForward
+    {
+        get
+        {
+            if (_nativeInstance == IntPtr.Zero)
+                return false;
+
+            return Dispatcher.Invoke(static nativeInstance => Photino_CanGoForward(nativeInstance), _nativeInstance);
+        }
+    }
+
+    /// <summary>
+    /// Gets the actual current top-level URL of the browser control.
+    /// </summary>
+    /// <remarks>
+    /// Returns <see langword="null"/> before the native window is initialized, after it is closed,
+    /// or when the browser engine reports no URL. Otherwise returns the engine's actual current
+    /// top-level URL, including <c>about:blank</c> when the engine reports it (for example after
+    /// loading content from a string on some platforms). The value is updated after navigations and
+    /// same-document history changes such as <c>history.pushState</c>/<c>replaceState</c>.
+    /// <see cref="GoBack"/>/<see cref="GoForward"/> are asynchronous, so reading this property
+    /// immediately after calling them may still return the pre-navigation URL until the engine
+    /// commits the navigation.
+    /// </remarks>
+    public string? CurrentUrl
+    {
+        get
+        {
+            if (_nativeInstance == IntPtr.Zero)
+                return null;
+
+            return Dispatcher.Invoke(static nativeInstance =>
+            {
+                var ptr = Photino_GetCurrentUrl(nativeInstance);
+                if (ptr == IntPtr.Zero)
+                    return null;
+
+                try
+                {
+                    var value = Marshal.PtrToStringUTF8(ptr);
+                    return string.IsNullOrEmpty(value) ? null : value;
+                }
+                finally
+                {
+                    Photino_FreeString(ptr);
+                }
+            }, _nativeInstance);
+        }
+    }
+
+    /// <summary>
     /// When true, the user can access the browser control's context menu.
     /// By default, this is set to true.
     /// </summary>
@@ -699,6 +776,54 @@ partial class PhotinoWindow
 
             return Dispatcher.Invoke(static nativeInstance => Photino_GetWebViewAttachErrorCode(nativeInstance), _nativeInstance);
         }
+    }
+
+    /// <summary>
+    /// Navigates the browser control to the previous history entry.
+    /// </summary>
+    /// <remarks>
+    /// Does nothing before the native window is initialized or when the browser control has no
+    /// previous entry. The navigation is performed by the browser engine and is asynchronous; use
+    /// <see cref="CurrentUrl"/> after the navigation completes (for example, after
+    /// <see cref="PhotinoWindow.ContentLoaded"/>) to observe the resulting URL.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the window has already been closed.
+    /// </exception>
+    public void GoBack()
+    {
+        Log($".{nameof(GoBack)}()");
+
+        ThrowIfClosed();
+
+        if (_nativeInstance == IntPtr.Zero)
+            return;
+
+        Dispatcher.Invoke(static nativeInstance => Photino_GoBack(nativeInstance), _nativeInstance);
+    }
+
+    /// <summary>
+    /// Navigates the browser control to the next history entry.
+    /// </summary>
+    /// <remarks>
+    /// Does nothing before the native window is initialized or when the browser control has no
+    /// next entry. The navigation is performed by the browser engine and is asynchronous; use
+    /// <see cref="CurrentUrl"/> after the navigation completes (for example, after
+    /// <see cref="PhotinoWindow.ContentLoaded"/>) to observe the resulting URL.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the window has already been closed.
+    /// </exception>
+    public void GoForward()
+    {
+        Log($".{nameof(GoForward)}()");
+
+        ThrowIfClosed();
+
+        if (_nativeInstance == IntPtr.Zero)
+            return;
+
+        Dispatcher.Invoke(static nativeInstance => Photino_GoForward(nativeInstance), _nativeInstance);
     }
 
     /// <summary>
