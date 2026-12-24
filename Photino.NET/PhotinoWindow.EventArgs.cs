@@ -48,7 +48,7 @@ public readonly record struct SizeChangedEventArgs(Size Size)
 /// Provides data for the <see cref="PhotinoWindow.WebMessageReceived"/> event.
 /// </summary>
 /// <param name="Message">The message sent by the WebView content.</param>
-/// <param name="Uri">The URI of the top-level WebView content that sent the message.</param>
+/// <param name="Uri">The URI associated with the received web message. On Windows and macOS, this is the URL of the sending document or frame. On Linux, this is the current top-level WebView URL and may not identify the message sender. Do not use this value for security-sensitive origin validation.</param>
 public readonly record struct WebMessageReceivedEventArgs(string Message, Uri Uri);
 
 /// <summary>

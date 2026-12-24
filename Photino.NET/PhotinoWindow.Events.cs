@@ -272,7 +272,7 @@ partial class PhotinoWindow
     /// Invokes registered handlers when the WebView content sends a message to the host application.
     /// </summary>
     /// <param name="message">The message sent by the WebView content.</param>
-    /// <param name="uri">The URI of the top-level WebView content at the time the message was received.</param>
+    /// <param name="uri">The URI associated with the received web message. On Windows and macOS, this is the URL of the sending document or frame. On Linux, this is the current top-level WebView URL and may not identify the message sender. Do not use this value for security-sensitive origin validation.</param>
     internal void OnWebMessageReceived(string message, string uri)
     {
         if (string.IsNullOrEmpty(message))

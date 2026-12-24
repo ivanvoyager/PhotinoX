@@ -127,7 +127,7 @@ The managed layer is allocation-conscious on dispatch hot paths.
 
 `Closing` uses `EventHandler<CancelEventArgs>`; set `CancelEventArgs.Cancel` to cancel the close operation.
 
-`LocationChanged`, `SizeChanged`, and `WebMessageReceived` use strongly typed event payload records instead of raw `Point`, `Size`, and `string` values. `WebMessageReceivedEventArgs` includes both the message and the top-level WebView URI at the time the message was received.
+`LocationChanged`, `SizeChanged`, and `WebMessageReceived` use strongly typed event payload records instead of raw `Point`, `Size`, and `string` values. `WebMessageReceivedEventArgs` includes both the message and the URI associated with the message. On Windows and macOS the URI is the URL of the sending document or frame; on Linux it is the current top-level WebView URL and may not identify the message sender, so the value must not be used for security-sensitive origin validation.
 
 `NavigationStarting` is raised before the WebView starts navigating to top-level content. Set `NavigationStartingEventArgs.Cancel` to cancel the current-window navigation.
 
