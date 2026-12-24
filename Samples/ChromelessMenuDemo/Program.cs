@@ -77,9 +77,9 @@ internal sealed class ChromelessMenuController
             .AddCommand("reload", "Reload", PhotinoMenuItemRole.Reload)
             .AddCommand("dev-tools", "Open DevTools", PhotinoMenuItemRole.OpenDevTools)
             .AddSeparator()
-            .AddCommand("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn)
-            .AddCommand("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut)
-            .AddCommand("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom)
+            .AddCommand("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn, new PhotinoMenuShortcut("=", PhotinoMenuShortcutModifiers.Primary))
+            .AddCommand("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut, new PhotinoMenuShortcut("-", PhotinoMenuShortcutModifiers.Primary))
+            .AddCommand("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom, new PhotinoMenuShortcut("0", PhotinoMenuShortcutModifiers.Primary))
             .AddSeparator()
             .AddItem(PhotinoMenuItem.Command(ShowStatusId, "Show Status").SetChecked(_showStatus));
 

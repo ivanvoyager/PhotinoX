@@ -32,6 +32,9 @@ internal sealed class MenuDemoController
     private const string SayHelloId = "say-hello";
     private const string DemoInfoId = "demo-info";
     private const string OwnSayHelloId = "own-say-hello";
+    private const string SetZoom75Id = "set-zoom-75";
+    private const string SetZoom150Id = "set-zoom-150";
+    private const string ZoomEnabledId = "zoom-enabled";
 
     private readonly PhotinoApplication _application;
     private readonly PhotinoWindow _mainWindow;
@@ -40,6 +43,8 @@ internal sealed class MenuDemoController
     private int _nextWindowId = 2;
     private bool _detailsVisible = true;
     private bool _helloEnabled = true;
+    private bool _zoomEnabled = true;
+    private int _zoom = 100;
     private string _helloText = "Say hello";
 
     public MenuDemoController(PhotinoApplication application, PhotinoWindow mainWindow)
@@ -85,9 +90,13 @@ internal sealed class MenuDemoController
             .AddCommand("reload", "Reload", PhotinoMenuItemRole.Reload)
             .AddCommand("dev-tools", RoleText("Open DevTools", PhotinoMenuItemRole.OpenDevTools), PhotinoMenuItemRole.OpenDevTools)
             .AddSeparator()
-            .AddCommand("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn)
-            .AddCommand("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut)
-            .AddCommand("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom)
+            .AddCommand("zoom-in", "Zoom In", PhotinoMenuItemRole.ZoomIn, new PhotinoMenuShortcut("=", primary))
+            .AddCommand("zoom-out", "Zoom Out", PhotinoMenuItemRole.ZoomOut, new PhotinoMenuShortcut("-", primary))
+            .AddCommand("reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom, new PhotinoMenuShortcut("0", primary))
+            .AddSeparator()
+            .AddCommand(SetZoom75Id, "Set Zoom 75%")
+            .AddCommand(SetZoom150Id, "Set Zoom 150%")
+            .AddItem(PhotinoMenuItem.Command(ZoomEnabledId, "Zoom Enabled").SetChecked(_zoomEnabled))
             .AddSeparator()
             .AddCommand("toggle-fullscreen", "Toggle Full Screen", PhotinoMenuItemRole.ToggleFullScreen)
             .AddSeparator()
@@ -116,12 +125,14 @@ internal sealed class MenuDemoController
 
     private static PhotinoMenu BuildOwnMenu()
     {
+        var primary = PhotinoMenuShortcutModifiers.Primary;
+
         var section = PhotinoMenuItem.Submenu("this-window", "This Window", PhotinoMenuItemRole.WindowMenu);
         section.Items
             .AddCommand(OwnSayHelloId, "Say Hello (own menu)")
             .AddSeparator()
             .AddCommand("own-close", "Close Window", PhotinoMenuItemRole.CloseWindow)
-            .AddCommand("own-reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom);
+            .AddCommand("own-reset-zoom", "Reset Zoom", PhotinoMenuItemRole.ResetZoom, new PhotinoMenuShortcut("0", primary));
 
         return new PhotinoMenu().AddSubmenu(section);
     }
@@ -145,6 +156,13 @@ internal sealed class MenuDemoController
             {
                 if (sender is PhotinoWindow sourceWindow)
                     HandleWebMessage(sourceWindow, eventArgs.Message);
+            })
+            .RegisterZoomChangedHandler((sender, eventArgs) =>
+            {
+                _zoom = eventArgs.Zoom;
+                var zoomedWindow = sender as PhotinoWindow;
+                BroadcastLog($"ZoomChanged: {eventArgs.Zoom}% on '{zoomedWindow?.Title ?? "window"}'.");
+                BroadcastState();
             });
 
         if (!isMain)
@@ -222,6 +240,18 @@ internal sealed class MenuDemoController
 
             case DemoInfoId:
                 BroadcastLog("Application menus are shared by every window without its own menu; a window menu overrides it.");
+                break;
+
+            case SetZoom75Id:
+                SetZoomOnWindow(source, 75);
+                break;
+
+            case SetZoom150Id:
+                SetZoomOnWindow(source, 150);
+                break;
+
+            case ZoomEnabledId:
+                ToggleZoomEnabled();
                 break;
 
             case OwnSayHelloId:
@@ -311,6 +341,27 @@ internal sealed class MenuDemoController
         BroadcastLog($"Say hello text changed to '{_helloText}'.");
     }
 
+    private void SetZoomOnWindow(PhotinoWindow? source, int zoom)
+    {
+        var target = source ?? _mainWindow;
+        if (target.IsClosed)
+            return;
+
+        target.Zoom = zoom;
+        BroadcastLog($"Requested zoom {zoom}% on '{target.Title}'.");
+    }
+
+    private void ToggleZoomEnabled()
+    {
+        _zoomEnabled = !_zoomEnabled;
+        SetMenuItem(ZoomEnabledId, item => item.SetChecked(_zoomEnabled));
+        BroadcastState();
+        BroadcastLog($"User zoom {(_zoomEnabled ? "enabled" : "disabled")}.");
+
+        foreach (var window in OpenWindows())
+            window.ZoomEnabled = _zoomEnabled;
+    }
+
     private static string RoleText(string text, PhotinoMenuItemRole role)
         => role.IsSupported ? text : $"{text} (Unsupported)";
 
@@ -348,6 +399,8 @@ internal sealed class MenuDemoController
             detailsVisible = _detailsVisible,
             helloEnabled = _helloEnabled,
             helloText = _helloText,
+            zoom = _zoom,
+            zoomEnabled = _zoomEnabled,
             closeChildEnabled = _children.Any(child => !child.IsClosed),
             windowCount = 1 + _children.Count(child => !child.IsClosed),
             childCount = _children.Count(child => !child.IsClosed)
@@ -365,6 +418,8 @@ internal sealed class MenuDemoController
             detailsVisible = _detailsVisible,
             helloEnabled = _helloEnabled,
             helloText = _helloText,
+            zoom = _zoom,
+            zoomEnabled = _zoomEnabled,
             closeChildEnabled = _children.Any(child => !child.IsClosed),
             windowCount = 1 + _children.Count(child => !child.IsClosed),
             childCount = _children.Count(child => !child.IsClosed)

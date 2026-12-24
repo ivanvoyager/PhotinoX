@@ -31,6 +31,8 @@ function applyState(message) {
     document.getElementById("state-hello-enabled").textContent = message.helloEnabled ? "yes" : "no";
     document.getElementById("state-hello-text").textContent = message.helloText;
     document.getElementById("state-details-checked").textContent = message.detailsVisible ? "yes" : "no";
+    document.getElementById("state-zoom").textContent = `${message.zoom}%`;
+    document.getElementById("state-zoom-enabled").textContent = message.zoomEnabled ? "yes" : "no";
     document.getElementById("state-close-child-enabled").textContent = message.closeChildEnabled ? "yes" : "no";
     document.getElementById("state-window-count").textContent = `${message.windowCount} / ${message.childCount}`;
 }

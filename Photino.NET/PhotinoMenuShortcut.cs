@@ -15,8 +15,10 @@ namespace Photino.NET;
 /// <see cref="PhotinoMenuShortcutModifiers.Primary"/> is Command on macOS and Control on Windows
 /// and Linux. <see cref="PhotinoMenuShortcutModifiers.Meta"/> is the physical OS key — Command on macOS,
 /// the Windows key on Windows, and Super on Linux — and is not a synonym for <c>Primary</c>.
-/// Roles keep their conventional shortcut when no shortcut is set. On macOS, shortcuts
+/// Roles with a conventional shortcut keep it when no shortcut is set. On macOS, shortcuts
 /// may conflict with standard application menu commands such as Command+H (Hide) and Command+Q
-/// (Quit); avoid assigning these combinations to custom commands.
+/// (Quit); avoid assigning these combinations to custom commands. The zoom roles
+/// <see cref="PhotinoMenuItemRole.ZoomIn"/>, <see cref="PhotinoMenuItemRole.ZoomOut"/> and
+/// <see cref="PhotinoMenuItemRole.ResetZoom"/> have no default shortcut and need an explicit one.
 /// </remarks>
 public readonly record struct PhotinoMenuShortcut(string Key, PhotinoMenuShortcutModifiers Modifiers = PhotinoMenuShortcutModifiers.None);
