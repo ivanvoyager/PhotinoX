@@ -118,3 +118,11 @@ public readonly record struct ContentLoadedEventArgs(Uri Uri);
 /// <code>Marshal.GetExceptionForHR(int)</code> when a readable message is needed.
 /// </param>
 public readonly record struct WebViewAttachFailedEventArgs(int ErrorCode);
+
+/// <summary>
+/// Provides data for the <see cref="PhotinoWindow.ZoomChanged"/> event.
+/// </summary>
+/// <param name="Zoom">
+/// The current browser zoom in percent (25..500), rounded the same way as <see cref="PhotinoWindow.Zoom"/>.
+/// </param>
+public readonly record struct ZoomChangedEventArgs(int Zoom);

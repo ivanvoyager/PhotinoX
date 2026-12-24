@@ -171,11 +171,15 @@ partial class PhotinoWindow
     }
 
     /// <summary>
-    /// When true, the user can zoom.
+    /// When true, the user can zoom the page with the keyboard, the mouse wheel and gestures
+    /// supported by the platform.
     /// By default, this is set to true.
     /// </summary>
     /// <remarks>
-    /// This only works on Windows.
+    /// Windows: gates Ctrl+wheel, Ctrl+± and pinch; the setting applies from the next top-level
+    /// navigation, so changing it reloads the page. macOS: gates trackpad pinch, which changes
+    /// page zoom (layout reflow). Linux: stored only, WebKitGTK has no setting to disable user zoom.
+    /// <see cref="Zoom"/> still works when this is false.
     /// </remarks>
     public bool ZoomEnabled
     {
@@ -433,6 +437,10 @@ partial class PhotinoWindow
     /// Gets or sets the native browser control <see cref="PhotinoWindow.Zoom"/>.
     /// Default is 100.
     /// </summary>
+    /// <remarks>
+    /// Values outside the 25..500 range are clamped. Changes made by the user are reported by
+    /// <see cref="ZoomChanged"/>.
+    /// </remarks>
     /// <example>100 = 100%, 50 = 50%</example>
     public int Zoom
     {
@@ -451,16 +459,18 @@ partial class PhotinoWindow
         {
             ThrowIfClosed();
 
+            var zoom = Math.Clamp(value, 25, 500);
+
             if (_nativeInstance == IntPtr.Zero)
             {
-                _startupParameters.Browser.Zoom = value;
+                _startupParameters.Browser.Zoom = zoom;
                 return;
             }
 
             Dispatcher.Invoke(static state =>
             {
                 Photino_SetZoom(state.NativeInstance, state.Value);
-            }, (NativeInstance: _nativeInstance, Value: value));
+            }, (NativeInstance: _nativeInstance, Value: zoom));
         }
     }
 

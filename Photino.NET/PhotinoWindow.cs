@@ -48,7 +48,8 @@ public partial class PhotinoWindow
             NewWindowRequestedHandler = static (uri, state) => GetWindowFromHandle(state).OnNewWindowRequested(uri),                    //#16
             ContentLoadingHandler = static (uri, state) => GetWindowFromHandle(state).OnContentLoading(uri),                            //#17
             ContentLoadedHandler = static (uri, state) => GetWindowFromHandle(state).OnContentLoaded(uri),                              //#18
-            WebViewAttachFailedHandler = static (errorCode, state) => GetWindowFromHandle(state).OnWebViewAttachFailed(errorCode)       //#19
+            WebViewAttachFailedHandler = static (errorCode, state) => GetWindowFromHandle(state).OnWebViewAttachFailed(errorCode),      //#19
+            ZoomChangedHandler = static (zoom, state) => GetWindowFromHandle(state).OnZoomChanged(zoom)                                 //#20
         },
 
         LinuxChromeless = new()

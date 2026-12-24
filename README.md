@@ -102,8 +102,9 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 | -                       | `ContentLoaded`        |
 | -                       | `InitialContentLoaded` |
 | -                       | `WebViewAttachFailed`  |
+| -                       | `ZoomChanged`          |
 
-`Closing` uses `EventHandler<CancelEventArgs>`; location, size and web-message payloads are strongly typed; navigation, new-window, content-loading and `WebViewAttachFailed` events expose the detailed lifecycle signals. See [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#events-and-payloads) for event semantics.
+`Closing` uses `EventHandler<CancelEventArgs>`; location, size and web-message payloads are strongly typed; navigation, new-window, content-loading, `WebViewAttachFailed` and browser zoom events expose the detailed lifecycle signals. See [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#events-and-payloads) for event semantics.
 
 | Photino.NET registration helper      | PhotinoX registration helper               |
 |--------------------------------------|--------------------------------------------|
@@ -122,6 +123,7 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 | -                                    | `RegisterContentLoadedHandler(...)`        |
 | -                                    | `RegisterInitialContentLoadedHandler(...)` |
 | -                                    | `RegisterWebViewAttachFailedHandler(...)`  |
+| -                                    | `RegisterZoomChangedHandler(...)`          |
 
 ### Window API
 
@@ -152,6 +154,7 @@ Notable window lifecycle and API changes in PhotinoX:
 | Linux chromeless native hit-test settings | `SetLinuxChromelessDragRegion`, `SetLinuxChromelessDragRegions`, `SetLinuxChromelessResizeBorderThickness`, `LinuxChromelessSettings` |
 | Window/platform state                     | `IsInitialized`, `IsVisible`, `IsClosed`, cross-platform `WindowHandle`                                                               |
 | WebView attach failure                    | `WebViewAttachFailed`, `WebViewAttachErrorCode`                                                                                       |
+| Browser zoom                              | `ZoomEnabled` (user zoom), `Zoom` (25..500), `ZoomChanged`                                                                            |
 
 `Initialize()` creates the native window and WebView without showing it; `Show()` and `Hide()` control visibility without destroying the window. Window state, DPI scaling, monitor queries and Linux chromeless drag/resize configuration are described in [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#window-model).
 

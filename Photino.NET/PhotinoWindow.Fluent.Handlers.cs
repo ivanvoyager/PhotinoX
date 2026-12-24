@@ -479,4 +479,28 @@ partial class PhotinoWindow
         WebViewAttachFailed += handler;
         return this;
     }
+
+    /// <summary>
+    /// Registers user-defined handler methods to receive a callback when the browser zoom changes.
+    /// </summary>
+    /// <returns>
+    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    /// </returns>
+    /// <remarks>
+    /// The event covers user zoom, page-driven zoom, and changes made through <see cref="Zoom"/>.
+    /// </remarks>
+    /// <param name="handler">The handler to register.</param>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the window has already been closed.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="handler"/> is <see langword="null"/>.
+    /// </exception>
+    public PhotinoWindow RegisterZoomChangedHandler(EventHandler<ZoomChangedEventArgs> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ThrowIfClosed();
+        ZoomChanged += handler;
+        return this;
+    }
 }

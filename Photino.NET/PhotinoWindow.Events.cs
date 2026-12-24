@@ -500,6 +500,25 @@ partial class PhotinoWindow
         InvokeNativeEvent(WebViewAttachFailed, new WebViewAttachFailedEventArgs(errorCode));
     }
 
+    /// <summary>
+    /// Raised when the browser zoom changes: by the user, by the page, or through <see cref="Zoom"/>.
+    /// </summary>
+    /// <remarks>
+    /// The value comes from the browser engine and matches <see cref="Zoom"/>: percent in the
+    /// range 25..500, rounded the same way. The event is raised on the UI thread and reports the
+    /// zoom the engine actually applied. The initial zoom applied at startup is not reported.
+    /// </remarks>
+    public event EventHandler<ZoomChangedEventArgs>? ZoomChanged;
+
+    /// <summary>
+    /// Invokes registered handlers when the browser zoom changes.
+    /// </summary>
+    /// <param name="zoom">The current browser zoom in percent.</param>
+    internal void OnZoomChanged(int zoom)
+    {
+        InvokeNativeEvent(ZoomChanged, new ZoomChangedEventArgs(zoom));
+    }
+
     private void InvokeNativeEvent<TEventArgs>(EventHandler<TEventArgs>? handler, TEventArgs args, [CallerMemberName] string? caller = null)
     {
         if (handler is null)

@@ -30,8 +30,13 @@ internal struct PhotinoNativeCallbackParameters
     /// The window will never have content; the argument is the HRESULT of the first failure.
     /// </summary>
     internal WebViewAttachFailedCallback? WebViewAttachFailedHandler;//#19
+    /// <summary>
+    /// Called when the page zoom factor changed: by the user, by the page, or through <see cref="PhotinoWindow.Zoom"/>.
+    /// The argument is the engine's current zoom in percent (25..500).
+    /// </summary>
+    internal ZoomChangedCallback? ZoomChangedHandler; //#20
 
-    internal IntPtr CallbackState;                                                                          //#20
+    internal IntPtr CallbackState;                                                                          //#21
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -239,17 +244,17 @@ internal struct PhotinoWindowNativeParameters
     static PhotinoWindowNativeParameters()
     {
         if (Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Callbacks)).ToInt32() != 16 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Window)).ToInt32() != 176 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(LinuxChromeless)).ToInt32() != 200 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Geometry)).ToInt32() != 220 ||
-            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Browser)).ToInt32() != 264 ||
-            Marshal.SizeOf<PhotinoWindowNativeParameters>() != 456)
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Window)).ToInt32() != 184 ||
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(LinuxChromeless)).ToInt32() != 208 ||
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Geometry)).ToInt32() != 228 ||
+            Marshal.OffsetOf<PhotinoWindowNativeParameters>(nameof(Browser)).ToInt32() != 272 ||
+            Marshal.SizeOf<PhotinoWindowNativeParameters>() != 464)
         {
             throw new TypeLoadException($"{typeof(PhotinoWindowNativeParameters).FullName} has an invalid native layout.");
         }
     }
 
-    internal const int NativeAbiVersion = 10;
+    internal const int NativeAbiVersion = 11;
     internal const int MaxCustomSchemeNames = 16;
 
     /// <summary>Set when GetParamErrors() is called, prior to initializing the native window. It is a check to make sure the struct matches what C++ is expecting.</summary>
