@@ -24,12 +24,13 @@ internal static class Program
         window.SetTitle("PhotinoX navigation history smoke")
             .SetSize(960, 640)
             .Center()
+            .SetMenu(BuildMenu())
             .Load(page1Url)
             .RegisterWebMessageReceivedHandler((_, e) => OnMessage(window, e.Message));
         window.LogVerbosity = 0;
 
         Log($"Started: {page1Url}");
-        Log("Click links to build history, then use the on-page GoBack/GoForward buttons or the mouse Back/Forward buttons.");
+        Log("Click links to build history, then use the on-page GoBack/GoForward buttons, the mouse Back/Forward buttons, or the Navigate menu (Back, Forward, Reload).");
         Log($"Log file: {s_logPath}");
 
         Check("before init: CanGoBack false", !window.CanGoBack);
@@ -53,6 +54,20 @@ internal static class Program
         var finalExit = s_failed == 0 ? exitCode : 1;
         Log($"Navigation history smoke: {(s_failed == 0 ? "PASS" : "FAIL")} (exit={finalExit})");
         return finalExit;
+    }
+
+    private static PhotinoMenu BuildMenu()
+    {
+        var primary = PhotinoMenuShortcutModifiers.Primary;
+
+        var navigate = PhotinoMenuItem.Submenu("navigate", "Navigate");
+        navigate.Items
+            .AddCommand("go-back", "Back", PhotinoMenuItemRole.GoBack, new PhotinoMenuShortcut("[", primary))
+            .AddCommand("go-forward", "Forward", PhotinoMenuItemRole.GoForward, new PhotinoMenuShortcut("]", primary))
+            .AddSeparator()
+            .AddCommand("reload", "Reload", PhotinoMenuItemRole.Reload);
+
+        return new PhotinoMenu().AddSubmenu(navigate);
     }
 
     private static async Task PollStateAsync(PhotinoWindow window, CancellationToken cancellationToken)
@@ -292,7 +307,7 @@ internal static class Program
                 <button id="push">pushState /spa/one</button>
                 <button id="replace">replaceState /spa/two</button>
             </div>
-            <p class="hint">Click page links to build history, then use the on-page GoBack/GoForward buttons or the mouse Back/Forward buttons. Watch the console window or navigation-history-smoke.log for DOM events and CurrentUrl/CanGoBack/CanGoForward changes.</p>
+            <p class="hint">Click page links to build history, then use the on-page GoBack/GoForward buttons, the mouse Back/Forward buttons, or the Navigate menu (Back, Forward, Reload). Watch the console window or navigation-history-smoke.log for DOM events and CurrentUrl/CanGoBack/CanGoForward changes.</p>
             <script>
                 const page = '{{page}}';
                 const send = (type, extra = {}) => window.external.sendMessage(JSON.stringify(Object.assign({

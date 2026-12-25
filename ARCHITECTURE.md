@@ -204,11 +204,11 @@ A command item with `PhotinoMenuItemRole.None` is a plain command and raises `Me
 | `About`, `Quit`, `MinimizeWindow`, `CloseWindow`, `ToggleFullScreen` | Platform roles | Supported on Windows, macOS and Linux |
 | `Hide`, `HideOthers`, `ShowAll`, `BringAllToFront` | AppKit application roles | macOS only; disabled on Windows and Linux |
 | `Undo`, `Redo`, `Cut`, `Copy`, `Paste`, `Delete`, `SelectAll` | Editing roles | macOS only; disabled on Windows and Linux, where the WebView owns editing and browser accelerators |
-| `Reload`, `ZoomIn`, `ZoomOut`, `ResetZoom`, `MaximizeWindow` | Framework roles | Executed by PhotinoX; supported on all platforms |
+| `Reload`, `GoBack`, `GoForward`, `ZoomIn`, `ZoomOut`, `ResetZoom`, `MaximizeWindow` | Framework roles | Executed by PhotinoX; supported on all platforms; `Reload`/`GoBack`/`GoForward` follow `CanReload`/`CanGoBack`/`CanGoForward` |
 | `OpenDevTools` | Framework role | Supported on Windows and Linux; disabled on macOS because WKWebView cannot open the Web Inspector programmatically |
 | `AppMenu`, `WindowMenu`, `HelpMenu` | Container roles | Top-level submenu markers; at most one of each |
 
-Roles provide conventional default shortcuts when an item has no explicit shortcut, for example `Quit` (Primary+Q), `Copy` (Primary+C), `Reload` (Primary+R), and `OpenDevTools` (Primary+Alt+I on macOS, Primary+Shift+I on Windows and Linux); the zoom roles `ZoomIn`, `ZoomOut` and `ResetZoom` have no default shortcut and need an explicit `MenuShortcut` (for example `Primary` with `=`, `-` and `0`). Unsupported roles are shown disabled instead of acting as silent no-ops, and the `IsKnown`, `IsSupported`, `IsContainer` and `IsFramework` extensions expose the native classification.
+Roles provide conventional default shortcuts when an item has no explicit shortcut, for example `Quit` (Primary+Q), `Copy` (Primary+C), `Reload` (Primary+R), and `OpenDevTools` (Primary+Alt+I on macOS, Primary+Shift+I on Windows and Linux); the history roles `GoBack` and `GoForward` and the zoom roles `ZoomIn`, `ZoomOut` and `ResetZoom` have no default shortcut and need an explicit `MenuShortcut` (for example `Primary` with `=`, `-` and `0` for zoom). Unsupported roles are shown disabled instead of acting as silent no-ops; `Reload`, `GoBack` and `GoForward` are also disabled when the window cannot currently reload or has no history entry in that direction, and the `IsKnown`, `IsSupported`, `IsContainer` and `IsFramework` extensions expose the native classification.
 
 ### Menu shortcuts
 
