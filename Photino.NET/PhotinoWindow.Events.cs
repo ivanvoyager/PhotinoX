@@ -249,6 +249,25 @@ partial class PhotinoWindow
     }
 
     /// <summary>
+    /// Raised when the browser zoom changes: by the user, by the page, or through <see cref="Zoom"/>.
+    /// </summary>
+    /// <remarks>
+    /// The value comes from the browser engine and matches <see cref="Zoom"/>: percent in the
+    /// range 25..500, rounded the same way. The event is raised on the UI thread and reports the
+    /// zoom the engine actually applied. The initial zoom applied at startup is not reported.
+    /// </remarks>
+    public event EventHandler<ZoomChangedEventArgs>? ZoomChanged;
+
+    /// <summary>
+    /// Invokes registered handlers when the browser zoom changes.
+    /// </summary>
+    /// <param name="zoom">The current browser zoom in percent.</param>
+    internal void OnZoomChanged(int zoom)
+    {
+        InvokeNativeEvent(ZoomChanged, new ZoomChangedEventArgs(zoom));
+    }
+
+    /// <summary>
     /// Occurs when the native window state changes.
     /// </summary>
     public event EventHandler<StateChangedEventArgs>? StateChanged;
@@ -266,12 +285,17 @@ partial class PhotinoWindow
     /// <summary>
     /// Occurs when the WebView content sends a message to the host application.
     /// </summary>
+    /// <remarks>
+    /// The web message channel supports string payloads only. Non-string JavaScript values are not
+    /// delivered to this event on any platform; serialize structured data to a string (for example
+    /// with <c>JSON.stringify</c>) before sending it with <c>window.external.sendMessage(message)</c>.
+    /// </remarks>
     public event EventHandler<WebMessageReceivedEventArgs>? WebMessageReceived;
 
     /// <summary>
     /// Invokes registered handlers when the WebView content sends a message to the host application.
     /// </summary>
-    /// <param name="message">The message sent by the WebView content.</param>
+    /// <param name="message">The string message sent by the WebView content. The web message channel supports string payloads only; non-string JavaScript values are not delivered.</param>
     /// <param name="uri">The URI associated with the received web message. On Windows and macOS, this is the URL of the sending document or frame. On Linux, this is the current top-level WebView URL and may not identify the message sender. Do not use this value for security-sensitive origin validation.</param>
     internal void OnWebMessageReceived(string message, string uri)
     {
@@ -473,6 +497,40 @@ partial class PhotinoWindow
     }
 
     /// <summary>
+    /// Raised when a top-level WebView navigation failed.
+    /// </summary>
+    /// <remarks>
+    /// The event is raised after the navigation failed and before any backend error page is shown. Loads of the
+    /// backend error page itself do not raise <see cref="ContentLoading"/> or <see cref="ContentLoaded"/>.
+    /// The native strings passed to the callback are copied before the handler runs.
+    /// </remarks>
+    public event EventHandler<ContentLoadFailedEventArgs>? ContentLoadFailed;
+
+    /// <summary>
+    /// Invokes registered handlers when a top-level WebView navigation failed.
+    /// </summary>
+    /// <param name="uri">The URI associated with the failed navigation, when available.</param>
+    /// <param name="errorDomain">The backend error domain.</param>
+    /// <param name="errorCode">The backend error code within the domain.</param>
+    /// <param name="errorMessage">The backend error message, when available.</param>
+    internal void OnContentLoadFailed(string? uri, string? errorDomain, long errorCode, string? errorMessage)
+    {
+        Uri? failedUri = null;
+        if (!string.IsNullOrEmpty(uri) && !Uri.TryCreate(uri, UriKind.Absolute, out failedUri))
+        {
+            Debug.Fail($"Failed to create URI from content load failure: {uri}");
+        }
+
+        if (string.IsNullOrEmpty(errorDomain))
+        {
+            Debug.Fail("Failed to raise content load failure event: the error domain is missing");
+            errorDomain = string.Empty;
+        }
+
+        InvokeNativeEvent(ContentLoadFailed, new ContentLoadFailedEventArgs(failedUri, errorDomain, errorCode, errorMessage));
+    }
+
+    /// <summary>
     /// Raised when the backend failed to attach its web view after the window already existed, so
     /// the window will never have content. The window stays open and the application decides what
     /// to do about it.
@@ -498,25 +556,6 @@ partial class PhotinoWindow
         Log($"WebView attach failed: 0x{errorCode:X8}.");
 
         InvokeNativeEvent(WebViewAttachFailed, new WebViewAttachFailedEventArgs(errorCode));
-    }
-
-    /// <summary>
-    /// Raised when the browser zoom changes: by the user, by the page, or through <see cref="Zoom"/>.
-    /// </summary>
-    /// <remarks>
-    /// The value comes from the browser engine and matches <see cref="Zoom"/>: percent in the
-    /// range 25..500, rounded the same way. The event is raised on the UI thread and reports the
-    /// zoom the engine actually applied. The initial zoom applied at startup is not reported.
-    /// </remarks>
-    public event EventHandler<ZoomChangedEventArgs>? ZoomChanged;
-
-    /// <summary>
-    /// Invokes registered handlers when the browser zoom changes.
-    /// </summary>
-    /// <param name="zoom">The current browser zoom in percent.</param>
-    internal void OnZoomChanged(int zoom)
-    {
-        InvokeNativeEvent(ZoomChanged, new ZoomChangedEventArgs(zoom));
     }
 
     private void InvokeNativeEvent<TEventArgs>(EventHandler<TEventArgs>? handler, TEventArgs args, [CallerMemberName] string? caller = null)

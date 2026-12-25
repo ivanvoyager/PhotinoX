@@ -840,12 +840,15 @@ partial class PhotinoWindow
     /// Sends a message to the native browser control's JavaScript context.
     /// </summary>
     /// <remarks>
-    /// In JavaScript, messages can be received via <code>window.external.receiveMessage(message)</code>
+    /// In JavaScript, messages can be received via <code>window.external.receiveMessage(callback)</code>.
+    /// The web message channel supports string payloads only: the message is delivered to JavaScript as a
+    /// string. To send structured data, serialize it to a string (for example with <c>JSON.stringify</c>)
+    /// and parse it in the page.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// Thrown when the window is not initialized or has already been closed.
     /// </exception>
-    /// <param name="message">Message as string</param>
+    /// <param name="message">The string message to send.</param>
     public void SendWebMessage(string message)
     {
         if (LogVerbosity > 2)
@@ -865,10 +868,13 @@ partial class PhotinoWindow
     /// Sends a message asynchronously to the native browser control's JavaScript context.
     /// </summary>
     /// <remarks>
-    /// In JavaScript, messages can be received via <code>window.external.receiveMessage(message)</code>.
+    /// In JavaScript, messages can be received via <code>window.external.receiveMessage(callback)</code>.
+    /// The web message channel supports string payloads only: the message is delivered to JavaScript as a
+    /// string. To send structured data, serialize it to a string (for example with <c>JSON.stringify</c>)
+    /// and parse it in the page.
     /// </remarks>
     /// <param name="message">
-    /// The message to send.
+    /// The string message to send.
     /// </param>
     /// <param name="cancellationToken">
     /// A cancellation token to observe while waiting for the operation to complete.

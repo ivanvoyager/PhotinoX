@@ -281,6 +281,30 @@ partial class PhotinoWindow
     }
 
     /// <summary>
+    /// Registers user-defined handler methods to receive a callback when the browser zoom changes.
+    /// </summary>
+    /// <returns>
+    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    /// </returns>
+    /// <remarks>
+    /// The event covers user zoom, page-driven zoom, and changes made through <see cref="Zoom"/>.
+    /// </remarks>
+    /// <param name="handler">The handler to register.</param>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the window has already been closed.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="handler"/> is <see langword="null"/>.
+    /// </exception>
+    public PhotinoWindow RegisterZoomChangedHandler(EventHandler<ZoomChangedEventArgs> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ThrowIfClosed();
+        ZoomChanged += handler;
+        return this;
+    }
+
+    /// <summary>
     /// Registers user-defined handler methods to receive callbacks when the native window state changes.
     /// </summary>
     /// <returns>
@@ -309,6 +333,9 @@ partial class PhotinoWindow
     /// </returns>
     /// <remarks>
     /// Messages can be sent from JavaScript via <code>window.external.sendMessage(message)</code>.
+    /// The web message channel supports string payloads only: non-string JavaScript values are not
+    /// delivered to the handler. Serialize structured data to a string (for example with
+    /// <code>JSON.stringify</code>) before sending it.
     /// </remarks>
     /// <param name="handler">The handler to register.</param>
     /// <exception cref="InvalidOperationException">
@@ -453,6 +480,32 @@ partial class PhotinoWindow
     }
 
     /// <summary>
+    /// Registers user-defined handler methods to receive a callback when a top-level WebView navigation failed.
+    /// </summary>
+    /// <returns>
+    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    /// </returns>
+    /// <remarks>
+    /// The event reports failures that leave the WebView without the requested document. Navigations cancelled by the user
+    /// or superseded by another navigation are not reported. Loads of the backend error page itself do not raise
+    /// <see cref="ContentLoading"/> or <see cref="ContentLoaded"/>.
+    /// </remarks>
+    /// <param name="handler">The handler to register.</param>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the window has already been closed.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="handler"/> is <see langword="null"/>.
+    /// </exception>
+    public PhotinoWindow RegisterContentLoadFailedHandler(EventHandler<ContentLoadFailedEventArgs> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ThrowIfClosed();
+        ContentLoadFailed += handler;
+        return this;
+    }
+
+    /// <summary>
     /// Registers user-defined handler methods to receive a callback when the backend failed to
     /// attach the WebView to a window that already exists.
     /// </summary>
@@ -477,30 +530,6 @@ partial class PhotinoWindow
         ArgumentNullException.ThrowIfNull(handler);
         ThrowIfClosed();
         WebViewAttachFailed += handler;
-        return this;
-    }
-
-    /// <summary>
-    /// Registers user-defined handler methods to receive a callback when the browser zoom changes.
-    /// </summary>
-    /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
-    /// </returns>
-    /// <remarks>
-    /// The event covers user zoom, page-driven zoom, and changes made through <see cref="Zoom"/>.
-    /// </remarks>
-    /// <param name="handler">The handler to register.</param>
-    /// <exception cref="InvalidOperationException">
-    /// Thrown when the window has already been closed.
-    /// </exception>
-    /// <exception cref="ArgumentNullException">
-    /// Thrown when <paramref name="handler"/> is <see langword="null"/>.
-    /// </exception>
-    public PhotinoWindow RegisterZoomChangedHandler(EventHandler<ZoomChangedEventArgs> handler)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-        ThrowIfClosed();
-        ZoomChanged += handler;
         return this;
     }
 }

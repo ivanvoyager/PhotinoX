@@ -29,6 +29,7 @@ internal static class NativeDelegates
     [UnmanagedFunctionPointer(CC)] internal delegate byte NewWindowRequestedCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string uri, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void ContentLoadingCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string uri, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void ContentLoadedCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string uri, IntPtr state);
+    [UnmanagedFunctionPointer(CC)] internal delegate void ContentLoadFailedCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string? uri, [MarshalAs(UnmanagedType.LPUTF8Str)] string? errorDomain, long errorCode, [MarshalAs(UnmanagedType.LPUTF8Str)] string? errorMessage, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void WebViewAttachFailedCallback(int errorCode, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void ZoomChangedCallback(int zoom, IntPtr state);
 

@@ -36,26 +36,26 @@ Compared with the original Photino.NET managed API, PhotinoX introduces an expli
 
 `PhotinoApplication` is the explicit application lifetime object. Window creation, shutdown behavior, and UI-thread dispatching are coordinated through the application and its dispatcher instead of implicit global state. The application owns the message loop; all open windows share it and the dispatcher instead of competing for loop ownership. The native application tracks open windows as the source of truth, while `MainWindow` and the observable `Windows` collection expose the synchronized managed application state.
 
-| Photino.NET model                                                              | PhotinoX model                                                                                                                                                  |
-|--------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `PhotinoWindow.WaitForClose()` creates the window and starts the message loop. | `PhotinoApplication.Run(window)` owns application lifetime and message-loop execution.                                                                          |
-| Window creation and message-loop state are controlled from `PhotinoWindow`.    | `PhotinoApplication.Run(window)` shows the main window; explicit window creation/showing is available through `PhotinoWindow.Show()`.                           |
-| Window lifetime is centered around individual `PhotinoWindow` instances.       | `PhotinoApplication` tracks open windows through `MainWindow` and `Windows`.                                                                                    |
-| `PhotinoWindow.Invoke(...)` dispatches through window-level invoke helpers.    | UI-thread dispatching is centralized through `PhotinoApplication.Dispatcher`, including `CheckAccess`, `Invoke`, `TryInvoke`, `BeginInvoke`, and `InvokeAsync`. |
+| Photino.NET model                                                                                        | PhotinoX model                                                                                                                                                                            |
+|----------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `PhotinoWindow.WaitForClose()` creates the window and starts the message loop.                           | `PhotinoApplication.Run(window)` owns application lifetime and message-loop execution.                                                                                                    |
+| Window creation and message-loop state are controlled from `PhotinoWindow`.                              | `PhotinoApplication.Run(window)` shows the main window; explicit window creation/showing is available through `PhotinoWindow.Show()`.                                                     |
+| Window lifetime is centered around individual `PhotinoWindow` instances.                                 | `PhotinoApplication` tracks open windows through `MainWindow` and `Windows`.                                                                                                              |
+| `PhotinoWindow.Invoke(...)` dispatches through window-level invoke helpers.                              | UI-thread dispatching is centralized through `PhotinoApplication.Dispatcher`, including `CheckAccess`, `Invoke`, `TryInvoke`, `BeginInvoke`, and `InvokeAsync`.                           |
 | Callbacks have no run-bound synchronization context; `await` continuations may resume on the ThreadPool. | `PhotinoApplication.Run()` installs a run-bound synchronization context; `await` continuations in callbacks resume on the dispatcher thread by default; `ConfigureAwait(false)` opts out. |
-| Notification display is tied to window-level APIs.                             | Notifications are exposed through `PhotinoApplication`, with application-level enabled state (disabled by default) and notification events.                    |
-| Shutdown behavior is implicit around the native message loop.                  | Shutdown behavior is controlled by `PhotinoShutdownMode`, `PhotinoApplication.Shutdown(...)`, and `ShutdownRequested`.                                          |
+| Notification display is tied to window-level APIs.                                                       | Notifications are exposed through `PhotinoApplication`, with application-level enabled state (disabled by default) and notification events.                                               |
+| Shutdown behavior is implicit around the native message loop.                                            | Shutdown behavior is controlled by `PhotinoShutdownMode`, `PhotinoApplication.Shutdown(...)`, and `ShutdownRequested`.                                                                    |
 
 Notable application APIs:
 
-| Area              | API                                                                                          |
-|-------------------|----------------------------------------------------------------------------------------------|
-| Lifecycle         | `Run`, `Shutdown`, `Startup`, `ShutdownRequested`, `Exit`                                    |
-| Windows           | `MainWindow`, observable `Windows` collection                                                |
-| Shutdown behavior | `ShutdownMode`, `ShutdownRequestedEventArgs`, `PhotinoShutdownRequestReason`                 |
-| Notifications     | `ShowNotification`, `NotificationsEnabled`, notification activation/dismissal/failure events |
-| Runtime diagnostics | `GetRuntimeInfo`, `GetNativeVersion`                                                       |
-| WebView2 runtime  | `IsWebView2RuntimeAvailable`, `SetWebView2RuntimePath`, `SetWebView2RuntimeAutoInstallEnabled` |
+| Area                | API                                                                                            |
+|---------------------|------------------------------------------------------------------------------------------------|
+| Lifecycle           | `Run`, `Shutdown`, `Startup`, `ShutdownRequested`, `Exit`                                      |
+| Windows             | `MainWindow`, observable `Windows` collection                                                  |
+| Shutdown behavior   | `ShutdownMode`, `ShutdownRequestedEventArgs`, `PhotinoShutdownRequestReason`                   |
+| Notifications       | `ShowNotification`, `NotificationsEnabled`, notification activation/dismissal/failure events   |
+| Runtime diagnostics | `GetRuntimeInfo`, `GetNativeVersion`                                                           |
+| WebView2 runtime    | `IsWebView2RuntimeAvailable`, `SetWebView2RuntimePath`, `SetWebView2RuntimeAutoInstallEnabled` |
 
 ```csharp
 var app = new PhotinoApplication();
@@ -96,15 +96,18 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 | -                       | `FullScreenEntered`    |
 | -                       | `FullScreenExited`     |
 | -                       | `StateChanged`         |
+| -                       | `ZoomChanged`          |
 | -                       | `NavigationStarting`   |
 | -                       | `NewWindowRequested`   |
 | -                       | `ContentLoading`       |
 | -                       | `ContentLoaded`        |
 | -                       | `InitialContentLoaded` |
+| -                       | `ContentLoadFailed`    |
 | -                       | `WebViewAttachFailed`  |
-| -                       | `ZoomChanged`          |
 
-`Closing` uses `EventHandler<CancelEventArgs>`; location, size and web-message payloads are strongly typed; navigation, new-window, content-loading, `WebViewAttachFailed` and browser zoom events expose the detailed lifecycle signals. See [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#events-and-payloads) for event semantics.
+`Closing` uses `EventHandler<CancelEventArgs>`; location, size and web-message payloads are strongly typed; navigation, new-window, content-loading, content-load-failed, `WebViewAttachFailed` and browser zoom events expose the detailed lifecycle signals. See [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#events-and-payloads) for event semantics.
+
+`WebMessageReceived` and `SendWebMessage(...)` use the `window.external` bridge and a string-only payload contract in both directions: `window.external.sendMessage(string)` reaches `WebMessageReceived` as a string, and `SendWebMessage(string)` reaches `window.external.receiveMessage(callback)` as a string. Non-string JavaScript values are not delivered on any platform; serialize structured data to a string (for example with `JSON.stringify`) before sending it.
 
 | Photino.NET registration helper      | PhotinoX registration helper               |
 |--------------------------------------|--------------------------------------------|
@@ -116,31 +119,33 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 | -                                    | `RegisterClosedHandler(...)`               |
 | -                                    | `RegisterFullScreenEnteredHandler(...)`    |
 | -                                    | `RegisterFullScreenExitedHandler(...)`     |
+| -                                    | `RegisterZoomChangedHandler(...)`          |
 | -                                    | `RegisterStateChangedHandler(...)`         |
 | -                                    | `RegisterNavigationStartingHandler(...)`   |
 | -                                    | `RegisterNewWindowRequestedHandler(...)`   |
 | -                                    | `RegisterContentLoadingHandler(...)`       |
 | -                                    | `RegisterContentLoadedHandler(...)`        |
 | -                                    | `RegisterInitialContentLoadedHandler(...)` |
+| -                                    | `RegisterContentLoadFailedHandler(...)`    |
 | -                                    | `RegisterWebViewAttachFailedHandler(...)`  |
-| -                                    | `RegisterZoomChangedHandler(...)`          |
 
 ### Window API
 
 `PhotinoWindow` now provides explicit initialization, visibility, and lifecycle APIs, unified `WindowState` tracking, and simplified lifecycle events.
 
-| Photino.NET API                                       | PhotinoX API / direction                                                                                               |
-|-------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `WaitForClose()`                                      | `PhotinoApplication.Run(window)` for application startup; `PhotinoWindow.Show()` for explicit window creation/showing. |
-| `LoadRawString(...)`                                  | `LoadString(...)`                                                                                                      |
-| Windows-only `WindowHandle`                           | Platform-specific handle: `HWND`, `GtkWidget*`, or `NSWindow*`                                                         |
-| No explicit closed state                              | `IsClosed`                                                                                                             |
-| No explicit initialization or visibility state        | `IsInitialized`, `IsVisible`                                                                                           |
-| `FullScreen`, `Maximized`, and `Minimized` properties | Unified native-driven `WindowState` with `Normal`, `Minimized`, `Maximized`, and `FullScreen`                          |
-| `TemporaryFilesPath`                                  | `UserDataFolder`                                                                                                       |
-| `SetTemporaryFilesPath(...)`                          | `SetUserDataFolder(...)`                                                                                               |
-| No navigation history API                             | `CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()`, `CurrentUrl`                                                   |
-| No mouse side-button navigation on Linux/macOS        | Back/Forward mouse buttons navigate WebView history on Windows, macOS and Linux                                        |
+| Photino.NET API                                                         | PhotinoX API / direction                                                                                               |
+|-------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `WaitForClose()`                                                        | `PhotinoApplication.Run(window)` for application startup; `PhotinoWindow.Show()` for explicit window creation/showing. |
+| `LoadRawString(...)`                                                    | `LoadString(...)`                                                                                                      |
+| Windows-only `WindowHandle`                                             | Platform-specific handle: `HWND`, `GtkWidget*`, or `NSWindow*`                                                         |
+| No explicit closed state                                                | `IsClosed`                                                                                                             |
+| No explicit initialization or visibility state                          | `IsInitialized`, `IsVisible`                                                                                           |
+| `FullScreen`, `Maximized`, and `Minimized` properties                   | Unified native-driven `WindowState` with `Normal`, `Minimized`, `Maximized`, and `FullScreen`                          |
+| `TemporaryFilesPath`                                                    | `UserDataFolder`                                                                                                       |
+| `SetTemporaryFilesPath(...)`                                            | `SetUserDataFolder(...)`                                                                                               |
+| No navigation history API                                               | `CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()`, `CurrentUrl`                                                   |
+| No mouse side-button navigation on Linux/macOS                          | Back/Forward mouse buttons navigate WebView history on Windows, macOS and Linux                                        |
+| `SendWebMessageAsync(string)` — `Task.Run` wrapper without cancellation | `SendWebMessageAsync(string, CancellationToken)` — dispatcher-backed cancellable `Task`                                |
 
 Notable window lifecycle and API changes in PhotinoX:
 
@@ -155,6 +160,8 @@ Notable window lifecycle and API changes in PhotinoX:
 | Window/platform state                     | `IsInitialized`, `IsVisible`, `IsClosed`, cross-platform `WindowHandle`                                                               |
 | WebView attach failure                    | `WebViewAttachFailed`, `WebViewAttachErrorCode`                                                                                       |
 | Browser zoom                              | `ZoomEnabled` (user zoom; on Linux stored only, use the zoom menu roles with `MenuShortcut`), `Zoom` (25..500), `ZoomChanged`         |
+| Browser load                              | `NavigationStarting` (cancelable), `NewWindowRequested`, `ContentLoading`, `ContentLoaded`, `InitialContentLoaded`                    |
+| Browser load failure                      | `ContentLoadFailed` (`Uri`, `ErrorDomain`, `long ErrorCode`, `ErrorMessage`)                                                          |
 
 `Initialize()` creates the native window and WebView without showing it; `Show()` and `Hide()` control visibility without destroying the window. Window state, DPI scaling, monitor queries and Linux chromeless drag/resize configuration are described in [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#window-model).
 

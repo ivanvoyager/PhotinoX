@@ -45,9 +45,23 @@ public readonly record struct SizeChangedEventArgs(Size Size)
 }
 
 /// <summary>
+/// Provides data for the <see cref="PhotinoWindow.ZoomChanged"/> event.
+/// </summary>
+/// <param name="Zoom">
+/// The current browser zoom in percent (25..500), rounded the same way as <see cref="PhotinoWindow.Zoom"/>.
+/// </param>
+public readonly record struct ZoomChangedEventArgs(int Zoom);
+
+/// <summary>
 /// Provides data for the <see cref="PhotinoWindow.WebMessageReceived"/> event.
 /// </summary>
-/// <param name="Message">The message sent by the WebView content.</param>
+/// <remarks>
+/// The web message channel supports string payloads only. JavaScript sends a string with
+/// <c>window.external.sendMessage(message)</c>; non-string JavaScript values (objects, arrays, numbers,
+/// booleans and null) are not delivered to the managed event on any platform. Serialize structured
+/// data to a string (for example with <c>JSON.stringify</c>) before sending it.
+/// </remarks>
+/// <param name="Message">The string message sent by the WebView content. Non-string JavaScript values are not delivered.</param>
 /// <param name="Uri">The URI associated with the received web message. On Windows and macOS, this is the URL of the sending document or frame. On Linux, this is the current top-level WebView URL and may not identify the message sender. Do not use this value for security-sensitive origin validation.</param>
 public readonly record struct WebMessageReceivedEventArgs(string Message, Uri Uri);
 
@@ -111,6 +125,28 @@ public readonly record struct ContentLoadingEventArgs(Uri Uri);
 public readonly record struct ContentLoadedEventArgs(Uri Uri);
 
 /// <summary>
+/// Provides data for the <see cref="PhotinoWindow.ContentLoadFailed"/> event.
+/// </summary>
+/// <remarks>
+/// The event reports top-level navigation failures that leave the WebView without the requested document.
+/// Navigations cancelled by the user or superseded by another navigation are not reported. A platform service
+/// worker or network session ending an idle navigation on its own may still surface as a failure on Windows.
+/// </remarks>
+/// <param name="Uri">
+/// The URI associated with the failed navigation, typically the final URI after redirects, when available.
+/// </param>
+/// <param name="ErrorDomain">
+/// The error domain reported by the backend, such as <c>CoreWebView2.WebErrorStatus</c> on Windows, an NSError domain on macOS, or a GLib GError domain on Linux. The value is only meaningful together with <paramref name="ErrorCode"/>.
+/// </param>
+/// <param name="ErrorCode">
+/// The backend-specific error code within <paramref name="ErrorDomain"/>. Treat it as an opaque value for logging and diagnostics unless the domain is known to the application.
+/// </param>
+/// <param name="ErrorMessage">
+/// The error message reported by the backend when it provides one; otherwise <see langword="null"/>. The text is not localized by PhotinoX and should not be parsed.
+/// </param>
+public readonly record struct ContentLoadFailedEventArgs(Uri? Uri, string ErrorDomain, long ErrorCode, string? ErrorMessage);
+
+/// <summary>
 /// Provides data for the <see cref="PhotinoWindow.WebViewAttachFailed"/> event.
 /// </summary>
 /// <param name="ErrorCode">
@@ -118,11 +154,3 @@ public readonly record struct ContentLoadedEventArgs(Uri Uri);
 /// <code>Marshal.GetExceptionForHR(int)</code> when a readable message is needed.
 /// </param>
 public readonly record struct WebViewAttachFailedEventArgs(int ErrorCode);
-
-/// <summary>
-/// Provides data for the <see cref="PhotinoWindow.ZoomChanged"/> event.
-/// </summary>
-/// <param name="Zoom">
-/// The current browser zoom in percent (25..500), rounded the same way as <see cref="PhotinoWindow.Zoom"/>.
-/// </param>
-public readonly record struct ZoomChangedEventArgs(int Zoom);
