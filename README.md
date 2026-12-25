@@ -143,7 +143,7 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 | `FullScreen`, `Maximized`, and `Minimized` properties                   | Unified native-driven `WindowState` with `Normal`, `Minimized`, `Maximized`, and `FullScreen`                          |
 | `TemporaryFilesPath`                                                    | `UserDataFolder`                                                                                                       |
 | `SetTemporaryFilesPath(...)`                                            | `SetUserDataFolder(...)`                                                                                               |
-| No navigation history API                                               | `CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()`, `CurrentUrl`                                                   |
+| No navigation history or reload API                                     | `CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()`, `CanReload`, `Reload()`, `CurrentUrl`                          |
 | No mouse side-button navigation on Linux/macOS                          | Back/Forward mouse buttons navigate WebView history on Windows, macOS and Linux                                        |
 | `SendWebMessageAsync(string)` — `Task.Run` wrapper without cancellation | `SendWebMessageAsync(string, CancellationToken)` — dispatcher-backed cancellable `Task`                                |
 

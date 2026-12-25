@@ -95,6 +95,28 @@ partial class PhotinoWindow
     }
 
     /// <summary>
+    /// Gets a value indicating whether the browser control can safely reload the current document.
+    /// </summary>
+    /// <remarks>
+    /// Returns <see langword="false"/> before the native window is initialized, after it is closed,
+    /// when there is no document URL to reload (for example after loading content from a string on
+    /// Linux and macOS), or when the WebView2 controller is not attached on Windows. The value is a
+    /// snapshot at the time of the call; on Linux a reload requested while a failed navigation is
+    /// still completing is deferred until that failure cycle ends, so this property does not
+    /// guarantee that a reload starts immediately.
+    /// </remarks>
+    public bool CanReload
+    {
+        get
+        {
+            if (_nativeInstance == IntPtr.Zero)
+                return false;
+
+            return Dispatcher.Invoke(static nativeInstance => Photino_CanReload(nativeInstance), _nativeInstance);
+        }
+    }
+
+    /// <summary>
     /// Gets the actual current top-level URL of the browser control.
     /// </summary>
     /// <remarks>
@@ -834,6 +856,31 @@ partial class PhotinoWindow
             return;
 
         Dispatcher.Invoke(static nativeInstance => Photino_GoForward(nativeInstance), _nativeInstance);
+    }
+
+    /// <summary>
+    /// Reloads the current top-level document in the browser control.
+    /// </summary>
+    /// <remarks>
+    /// Does nothing before the native window is initialized or when <see cref="CanReload"/> is
+    /// <see langword="false"/>. The reload is performed by the browser engine and is asynchronous;
+    /// observe <see cref="PhotinoWindow.ContentLoaded"/> or <see cref="PhotinoWindow.ContentLoadFailed"/>
+    /// for the result. On Linux a reload requested while a failed navigation is still completing is
+    /// deferred until that failure cycle ends.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the window has already been closed.
+    /// </exception>
+    public void Reload()
+    {
+        Log($".{nameof(Reload)}()");
+
+        ThrowIfClosed();
+
+        if (_nativeInstance == IntPtr.Zero)
+            return;
+
+        Dispatcher.Invoke(static nativeInstance => Photino_Reload(nativeInstance), _nativeInstance);
     }
 
     /// <summary>
