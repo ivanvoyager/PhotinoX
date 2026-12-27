@@ -301,7 +301,7 @@ partial class PhotinoWindow
     {
         if (message is null)
         {
-            Debug.Fail("Failed to receive message from WebView content: message is null");
+            Trace.WriteLine("Failed to receive message from WebView content: message is null");
             return;
         }
 
