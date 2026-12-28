@@ -774,6 +774,9 @@ public partial class PhotinoWindow
     /// Gets or sets whether the native window can be resized by the user.
     /// Default is true.
     /// </summary>
+    /// <remarks>
+    /// A non-resizable window cannot be resized or maximized; minimization remains available.
+    /// </remarks>
     public bool Resizable
     {
         get
