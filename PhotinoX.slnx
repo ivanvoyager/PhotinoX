@@ -4,6 +4,8 @@
     <Project Path="Samples/ChromelessMenuDemo/ChromelessMenuDemo.csproj" />
     <Project Path="Samples/ContentLoadSmoke/ContentLoadSmoke.csproj" />
     <Project Path="Samples/CustomSchemes/CustomSchemes.csproj" />
+    <Project Path="Samples/ExecuteScriptDemo/ExecuteScriptDemo.csproj" />
+    <Project Path="Samples/ExecuteScriptSmoke/ExecuteScriptSmoke.csproj" />
     <Project Path="Samples/DialogsDemo/DialogsDemo.csproj" />
     <Project Path="Samples/HelloWorld/HelloWorld.csproj" />
     <Project Path="Samples/MenuDemo/MenuDemo.csproj" />

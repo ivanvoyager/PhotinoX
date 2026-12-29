@@ -133,19 +133,20 @@ Window event names are simplified to remove redundant `Window` prefixes and alig
 
 `PhotinoWindow` now provides explicit initialization, visibility, and lifecycle APIs, unified `WindowState` tracking, and simplified lifecycle events.
 
-| Photino.NET API                                                         | PhotinoX API / direction                                                                                               |
-|-------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `WaitForClose()`                                                        | `PhotinoApplication.Run(window)` for application startup; `PhotinoWindow.Show()` for explicit window creation/showing. |
-| `LoadRawString(...)`                                                    | `LoadString(...)`                                                                                                      |
-| Windows-only `WindowHandle`                                             | Platform-specific handle: `HWND`, `GtkWidget*`, or `NSWindow*`                                                         |
-| No explicit closed state                                                | `IsClosed`                                                                                                             |
-| No explicit initialization or visibility state                          | `IsInitialized`, `IsVisible`                                                                                           |
-| `FullScreen`, `Maximized`, and `Minimized` properties                   | Unified native-driven `WindowState` with `Normal`, `Minimized`, `Maximized`, and `FullScreen`                          |
-| `TemporaryFilesPath`                                                    | `UserDataFolder`                                                                                                       |
-| `SetTemporaryFilesPath(...)`                                            | `SetUserDataFolder(...)`                                                                                               |
-| No navigation history or reload API                                     | `CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()`, `CanReload`, `Reload()`, `CurrentUrl`                          |
-| No mouse side-button navigation on Linux/macOS                          | Back/Forward mouse buttons navigate WebView history on Windows, macOS and Linux                                        |
-| `SendWebMessageAsync(string)` — `Task.Run` wrapper without cancellation | `SendWebMessageAsync(string, CancellationToken)` — dispatcher-backed cancellable `Task`                                |
+| Photino.NET API                                                         | PhotinoX API / direction                                                                                                |
+|-------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `WaitForClose()`                                                        | `PhotinoApplication.Run(window)` for application startup; `PhotinoWindow.Show()` for explicit window creation/showing.  |
+| `LoadRawString(...)`                                                    | `LoadString(...)`                                                                                                       |
+| Windows-only `WindowHandle`                                             | Platform-specific handle: `HWND`, `GtkWidget*`, or `NSWindow*`                                                          |
+| No explicit closed state                                                | `IsClosed`                                                                                                              |
+| No explicit initialization or visibility state                          | `IsInitialized`, `IsVisible`                                                                                            |
+| `FullScreen`, `Maximized`, and `Minimized` properties                   | Unified native-driven `WindowState` with `Normal`, `Minimized`, `Maximized`, and `FullScreen`                           |
+| `TemporaryFilesPath`                                                    | `UserDataFolder`                                                                                                        |
+| `SetTemporaryFilesPath(...)`                                            | `SetUserDataFolder(...)`                                                                                                |
+| No navigation history or reload API                                     | `CanGoBack`, `CanGoForward`, `GoBack()`, `GoForward()`, `CanReload`, `Reload()`, `CurrentUrl`                           |
+| No mouse side-button navigation on Linux/macOS                          | Back/Forward mouse buttons navigate WebView history on Windows, macOS and Linux                                         |
+| `SendWebMessageAsync(string)` — `Task.Run` wrapper without cancellation | `SendWebMessageAsync(string, CancellationToken)` — dispatcher-backed cancellable `Task`                                 |
+| No JavaScript execution API with result                                 | `ExecuteScriptAsync(string, CancellationToken)` — dispatcher-backed `Task<string>` returning JSON text or a typed error |
 
 Notable window lifecycle and API changes in PhotinoX:
 
@@ -162,8 +163,21 @@ Notable window lifecycle and API changes in PhotinoX:
 | Browser zoom                              | `ZoomEnabled` (user zoom; on Linux stored only, use the zoom menu roles with `MenuShortcut`), `Zoom` (25..500), `ZoomChanged`         |
 | Browser load                              | `NavigationStarting` (cancelable), `NewWindowRequested`, `ContentLoading`, `ContentLoaded`, `InitialContentLoaded`                    |
 | Browser load failure                      | `ContentLoadFailed` (`Uri`, `ErrorDomain`, `long ErrorCode`, `ErrorMessage`)                                                          |
+| JavaScript execution                      | `ExecuteScriptAsync`, `PhotinoScriptException`                                                                                        |
 
 `Initialize()` creates the native window and WebView without showing it; `Show()` and `Hide()` control visibility without destroying the window. Window state, DPI scaling, monitor queries and Linux chromeless drag/resize configuration are described in [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#window-model).
+
+### JavaScript execution
+
+`PhotinoWindow.ExecuteScriptAsync(string script, CancellationToken cancellationToken = default)` runs JavaScript in the current document and returns the engine's JSON text as `Task<string>`. It may be called from any thread; the call is marshalled to the UI thread and the task completes asynchronously. `null` and `undefined` are returned as `"null"`, and a cyclic object is returned as `"null"`. DOM nodes, functions and promises serialize as `"{}"` on Windows, while macOS and Linux treat them as an unsupported result type and fail the task with `NotSupportedException`.
+
+A JavaScript exception fails the task with `PhotinoScriptException` (`Message` is always present; `Name`, `LineNumber`, `ColumnNumber` and `DetailJson` are set when the engine provides them). Parallel calls are accepted independently and may complete in a different order; execution ordering is determined by the underlying web engine. `CancellationToken` cancels only the pending .NET wait; it does not stop JavaScript that is already running. Calling before the window is initialized or after it has been closed throws `InvalidOperationException`; closing the window while a call is pending fails the task with `ObjectDisposedException`.
+
+```csharp
+var title = await window.ExecuteScriptAsync("document.title");
+```
+
+Native ABI and threading details are described in [ARCHITECTURE.md](https://github.com/ivanvoyager/PhotinoX/blob/master/ARCHITECTURE.md#javascript-execution).
 
 ### Native menus
 

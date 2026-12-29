@@ -58,4 +58,15 @@ internal static class NativeDelegates
     /// Owner context registered with <see cref="NativeMethods.Photino_SetMenuItemInvokedCallback"/> and returned unchanged.
     /// </param>
     [UnmanagedFunctionPointer(CC)] internal delegate void MenuItemInvokedCallback(int commandId, IntPtr windowState, IntPtr state);
+
+    // ExecuteScript terminal callback (ABI 13). Runs exactly once for an accepted operation,
+    // possibly before the native call returns. resultJson is set for Ok, exceptionJson for
+    // JavaScriptException and the NotSupported diagnostic; the callback owns state and frees it
+    // before returning.
+    [UnmanagedFunctionPointer(CC)]
+    internal delegate void ScriptCompletedCallback(
+        [MarshalAs(UnmanagedType.I4)] PhotinoScriptStatus status,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? resultJson,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? exceptionJson,
+        IntPtr state);
 }
