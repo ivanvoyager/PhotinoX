@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "ExecuteScriptDemo": {
+      "commandName": "Project",
+      "debugEngines": "managed"
+    }
+  }
+}

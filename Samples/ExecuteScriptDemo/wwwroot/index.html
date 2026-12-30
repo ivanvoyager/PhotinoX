@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotinoX ExecuteScript Demo</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>PhotinoX ExecuteScript Demo</h1>
+    <p class="subtitle">
+      Interactive playground for <code>PhotinoWindow.ExecuteScriptAsync()</code>; results are shown as JSON text.
+    </p>
+  </header>
+
+  <section class="panel">
+    <h2>JavaScript Playground</h2>
+
+    <div class="row">
+      <span class="hint">Example</span>
+      <select id="example-select" aria-label="Example script"></select>
+    </div>
+
+    <div class="row">
+      <textarea id="script-editor" spellcheck="false" aria-label="JavaScript source"></textarea>
+    </div>
+
+    <div class="row">
+      <button id="execute-button" class="primary" type="button">Execute</button>
+      <span id="execute-meta" class="meta"></span>
+    </div>
+
+    <pre id="result-output" class="output" aria-live="polite">Run a script to see the result.</pre>
+
+    <div id="exception-panel" class="panel hidden" style="margin: 12px 0 0;">
+      <h2 id="exception-title">Exception</h2>
+      <pre id="exception-output" class="output error"></pre>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Async Operations</h2>
+    <p class="hint">
+      <code>ExecuteScriptAsync()</code> can be called from any thread and supports parallel calls and
+      cancellation. <strong>Cancellation stops waiting for the result, not JavaScript execution.</strong>
+      The cancel example starts a 2-second busy loop, cancels the
+      <code>CancellationToken</code> after 250 ms, and shows that the task fails with
+      <code>OperationCanceledException</code> while the script keeps running.
+      <strong>The busy loop intentionally blocks the page's JavaScript main thread for those 2 seconds;
+      the pause comes from the script itself, not from waiting for the .NET task.</strong>
+    </p>
+
+    <div class="row">
+      <button id="background-button" type="button">Execute from background thread</button>
+      <button id="parallel-button" type="button">Execute parallel</button>
+      <button id="cancel-button" type="button">Start 2 s script and cancel wait after 250 ms</button>
+    </div>
+
+    <div id="async-results" class="async-grid" style="margin-top: 12px;"></div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

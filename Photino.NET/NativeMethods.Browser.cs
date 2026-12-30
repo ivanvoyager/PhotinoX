@@ -1,23 +1,15 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
+using static Photino.NET.NativeDelegates;
+
 namespace Photino.NET;
 
 internal static partial class NativeMethods
 {
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void Photino_GetTransparentEnabled(IntPtr instance, out byte enabled);
-
-    [LibraryImport(DLL_NAME)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void Photino_SetTransparentEnabled(IntPtr instance, byte enabled);
-
-
-    [LibraryImport(DLL_NAME)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_ClearBrowserAutoFill(IntPtr instance);
-
 
     [LibraryImport(DLL_NAME, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -58,17 +50,44 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial IntPtr Photino_GetCurrentUrl(IntPtr instance);
 
-
+    /// <summary>
+    /// Sends a UTF-8 string to the page bridge; the page receives it through <c>window.external.receiveMessage</c>.
+    /// Must be called on the UI thread and does nothing before the web view is attached.
+    /// </summary>
     [LibraryImport(DLL_NAME, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SendWebMessage(IntPtr instance, string message);
 
+    /// <summary>
+    /// Runs JavaScript and reports the result through the per-call terminal callback. Added in ABI 13.
+    /// </summary>
+    /// <returns>
+    /// <see cref="PhotinoScriptStatus.Ok"/> when the operation is accepted: <paramref name="onCompleted"/>
+    /// runs exactly once regardless of the outcome, possibly before this method returns, and after it
+    /// returns Native never touches <paramref name="state"/> again. Any other value is an immediate
+    /// rejection: no callback is invoked and the caller keeps ownership of <paramref name="state"/>.
+    /// </returns>
+    [LibraryImport(DLL_NAME, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial PhotinoScriptStatus Photino_ExecuteScript(IntPtr instance, string script,
+        ScriptCompletedCallback onCompleted, IntPtr state);
 
     [LibraryImport(DLL_NAME, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.I1)]
     internal static partial bool Photino_AddCustomSchemeName(IntPtr instance, string scheme);
 
+    // TransparentEnabled
+
+    [LibraryImport(DLL_NAME)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void Photino_GetTransparentEnabled(IntPtr instance, out byte enabled);
+
+    [LibraryImport(DLL_NAME)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void Photino_SetTransparentEnabled(IntPtr instance, byte enabled);
+
+    //ContextMenuEnabled
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -77,7 +96,8 @@ internal static partial class NativeMethods
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetContextMenuEnabled(IntPtr instance, byte enabled);
-    
+
+    //ZoomEnabled
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -87,6 +107,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetZoomEnabled(IntPtr instance, byte enabled);
 
+    // StatusBarEnabled
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -96,6 +117,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetStatusBarEnabled(IntPtr instance, byte enabled);
 
+    // Zoom
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -105,6 +127,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetZoom(IntPtr instance, int zoom);
 
+    // DevToolsEnabled
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -114,6 +137,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetDevToolsEnabled(IntPtr instance, byte enabled);
 
+    // BrowserAcceleratorKeysEnabled
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -123,6 +147,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetBrowserAcceleratorKeysEnabled(IntPtr instance, byte enabled);
 
+    // GeneralAutofillEnabled
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -132,6 +157,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetGeneralAutofillEnabled(IntPtr instance, byte enabled);
 
+    // PasswordAutosaveEnabled
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -141,6 +167,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetPasswordAutosaveEnabled(IntPtr instance, byte enabled);
 
+    // ReputationCheckingRequired
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -150,6 +177,7 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void Photino_SetReputationCheckingRequired(IntPtr instance, byte required);
 
+    // Browser read-only settings
 
     [LibraryImport(DLL_NAME)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

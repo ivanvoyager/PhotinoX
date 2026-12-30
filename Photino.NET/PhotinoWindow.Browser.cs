@@ -892,12 +892,17 @@ partial class PhotinoWindow
     /// string. To send structured data, serialize it to a string (for example with <c>JSON.stringify</c>)
     /// and parse it in the page.
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="message"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     /// Thrown when the window is not initialized or has already been closed.
     /// </exception>
     /// <param name="message">The string message to send.</param>
     public void SendWebMessage(string message)
     {
+        ArgumentNullException.ThrowIfNull(message);
+
         if (LogVerbosity > 2)
             Log($".{nameof(SendWebMessage)}({message})");
         else if (LogVerbosity == 2)
@@ -929,6 +934,9 @@ partial class PhotinoWindow
     /// <returns>
     /// A task that represents the asynchronous send operation.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="message"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     /// Thrown when the window is not initialized or has already been closed.
     /// </exception>
@@ -937,6 +945,8 @@ partial class PhotinoWindow
     /// </exception>
     public Task SendWebMessageAsync(string message, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(message);
+
         if (LogVerbosity > 2)
             Log($".{nameof(SendWebMessageAsync)}({message})");
         else if (LogVerbosity == 2)
