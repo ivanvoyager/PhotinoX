@@ -296,7 +296,7 @@ partial class PhotinoWindow
     /// Invokes registered handlers when the WebView content sends a message to the host application.
     /// </summary>
     /// <param name="message">The string message sent by the WebView content. The web message channel supports string payloads only; non-string JavaScript values are not delivered.</param>
-    /// <param name="uri">The URI associated with the received web message. On Windows and macOS, this is the URL of the sending document or frame. On Linux, this is the current top-level WebView URL and may not identify the message sender. Do not use this value for security-sensitive origin validation.</param>
+    /// <param name="uri">The URL of the document or frame that sent the web message, as reported by the WebView engine on every platform. A frame without a URL of its own reports its frame-local value, such as <c>about:blank</c> or <c>about:srcdoc</c>. This is a document URL and not a validated security origin, so do not use it for security-sensitive origin validation.</param>
     internal void OnWebMessageReceived(string message, string uri)
     {
         if (message is null)

@@ -62,7 +62,7 @@ public readonly record struct ZoomChangedEventArgs(int Zoom);
 /// data to a string (for example with <c>JSON.stringify</c>) before sending it.
 /// </remarks>
 /// <param name="Message">The string message sent by the WebView content. Non-string JavaScript values are not delivered.</param>
-/// <param name="Uri">The URI associated with the received web message. On Windows and macOS, this is the URL of the sending document or frame. On Linux, this is the current top-level WebView URL and may not identify the message sender. Do not use this value for security-sensitive origin validation.</param>
+/// <param name="Uri">The URL of the document or frame that sent the web message, as reported by the WebView engine on every platform. A frame without a URL of its own reports its frame-local value, such as <c>about:blank</c> or <c>about:srcdoc</c>. This is a document URL and not a validated security origin, so do not use it for security-sensitive origin validation.</param>
 public readonly record struct WebMessageReceivedEventArgs(string Message, Uri Uri);
 
 /// <summary>
