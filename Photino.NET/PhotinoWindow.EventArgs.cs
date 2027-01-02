@@ -62,8 +62,9 @@ public readonly record struct ZoomChangedEventArgs(int Zoom);
 /// data to a string (for example with <c>JSON.stringify</c>) before sending it.
 /// </remarks>
 /// <param name="Message">The string message sent by the WebView content. Non-string JavaScript values are not delivered.</param>
-/// <param name="Uri">The URL of the document or frame that sent the web message, as reported by the WebView engine on every platform. A frame without a URL of its own reports its frame-local value, such as <c>about:blank</c> or <c>about:srcdoc</c>. This is a document URL and not a validated security origin, so do not use it for security-sensitive origin validation.</param>
-public readonly record struct WebMessageReceivedEventArgs(string Message, Uri Uri);
+/// <param name="Uri">The URL of the document or frame that sent the web message, as reported by the WebView engine on every platform. A frame without a URL of its own reports its frame-local value, such as <c>about:blank</c> or <c>about:srcdoc</c>. This is a document URL and not a validated security origin, so do not use it for security-sensitive origin validation; use <paramref name="Origin"/> instead.</param>
+/// <param name="Origin">The serialized security origin of the document that sent the message, as reported by the WebView engine, or <see langword="null"/> when a trustworthy origin is not available. A concrete origin is serialized as <c>scheme://host[:port]</c> with the scheme's default port omitted, for example <c>https://example.com</c>. The literal value <c>"null"</c> means the engine confirmed an opaque origin (a sandboxed iframe or a <c>data:</c> document). <see langword="null"/> means the origin is unknown; on Windows it is currently always <see langword="null"/> because WebView2 does not expose the sending frame's security origin to the web message callback. The origin is never derived from <paramref name="Uri"/>: a sandboxed frame can report an <c>https://</c> document URL while its origin is <c>"null"</c>.</param>
+public readonly record struct WebMessageReceivedEventArgs(string Message, Uri Uri, string? Origin);
 
 /// <summary>
 /// Provides data for the <see cref="PhotinoWindow.NavigationStarting"/> event.

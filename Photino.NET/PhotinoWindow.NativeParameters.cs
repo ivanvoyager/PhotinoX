@@ -259,7 +259,7 @@ internal struct PhotinoWindowNativeParameters
         }
     }
 
-    internal const int NativeAbiVersion = 13;
+    internal const int NativeAbiVersion = 14;
     internal const int MaxCustomSchemeNames = 16;
 
     /// <summary>Set when GetParamErrors() is called, prior to initializing the native window. It is a check to make sure the struct matches what C++ is expecting.</summary>

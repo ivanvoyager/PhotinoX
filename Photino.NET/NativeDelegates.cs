@@ -23,7 +23,7 @@ internal static class NativeDelegates
     [UnmanagedFunctionPointer(CC)] internal delegate void MinimizedCallback(IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void FullScreenChangedCallback([MarshalAs(UnmanagedType.I1)] bool value, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate void StateChangedCallback([MarshalAs(UnmanagedType.I4)] PhotinoWindowState oldState, [MarshalAs(UnmanagedType.I4)] PhotinoWindowState newState, IntPtr state);
-    [UnmanagedFunctionPointer(CC)] internal delegate void WebMessageReceivedCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string message, [MarshalAs(UnmanagedType.LPUTF8Str)] string uri, IntPtr state);
+    [UnmanagedFunctionPointer(CC)] internal delegate void WebMessageReceivedCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string message, [MarshalAs(UnmanagedType.LPUTF8Str)] string uri, [MarshalAs(UnmanagedType.LPUTF8Str)] string? origin, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate IntPtr CustomSchemeCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string url, out int outNumBytes, out IntPtr outContentType, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate byte NavigationStartingCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string uri, IntPtr state);
     [UnmanagedFunctionPointer(CC)] internal delegate byte NewWindowRequestedCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string uri, IntPtr state);

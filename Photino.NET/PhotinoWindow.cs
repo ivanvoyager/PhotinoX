@@ -41,7 +41,7 @@ public partial class PhotinoWindow
             MinimizedHandler = static state => GetWindowFromHandle(state).OnMinimized(),                                                //#10
             FullScreenChangedHandler = static (value, state) => GetWindowFromHandle(state).OnFullScreenChanged(value),                  //#11
             StateChangedHandler = static (oldState, newState, state) => GetWindowFromHandle(state).OnStateChanged(oldState, newState),  //#12
-            WebMessageReceivedHandler = static (message, uri, state) => GetWindowFromHandle(state).OnWebMessageReceived(message, uri),  //#13
+            WebMessageReceivedHandler = static (message, uri, origin, state) => GetWindowFromHandle(state).OnWebMessageReceived(message, uri, origin),  //#13
             CustomSchemeHandler = static (url, out outNumBytes, out outContentType, state) => GetWindowFromHandle(state)
                                                                             .OnCustomScheme(url, out outNumBytes, out outContentType),  //#14
             NavigationStartingHandler = static (uri, state) => GetWindowFromHandle(state).OnNavigationStarting(uri),                    //#15

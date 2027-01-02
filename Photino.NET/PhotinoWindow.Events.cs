@@ -296,8 +296,9 @@ partial class PhotinoWindow
     /// Invokes registered handlers when the WebView content sends a message to the host application.
     /// </summary>
     /// <param name="message">The string message sent by the WebView content. The web message channel supports string payloads only; non-string JavaScript values are not delivered.</param>
-    /// <param name="uri">The URL of the document or frame that sent the web message, as reported by the WebView engine on every platform. A frame without a URL of its own reports its frame-local value, such as <c>about:blank</c> or <c>about:srcdoc</c>. This is a document URL and not a validated security origin, so do not use it for security-sensitive origin validation.</param>
-    internal void OnWebMessageReceived(string message, string uri)
+    /// <param name="uri">The URL of the document or frame that sent the web message, as reported by the WebView engine on every platform. A frame without a URL of its own reports its frame-local value, such as <c>about:blank</c> or <c>about:srcdoc</c>. This is a document URL and not a validated security origin, so do not use it for security-sensitive origin validation; use <c>Origin</c> instead.</param>
+    /// <param name="origin">The serialized security origin reported by the WebView engine, <c>"null"</c> for a confirmed opaque origin, or <see langword="null"/> when a trustworthy origin is not available.</param>
+    internal void OnWebMessageReceived(string message, string uri, string? origin)
     {
         if (message is null)
         {
@@ -311,7 +312,7 @@ partial class PhotinoWindow
             return;
         }
 
-        InvokeNativeEvent(WebMessageReceived, new WebMessageReceivedEventArgs(message, sourceUri));
+        InvokeNativeEvent(WebMessageReceived, new WebMessageReceivedEventArgs(message, sourceUri, origin));
     }
 
     /// <summary>
